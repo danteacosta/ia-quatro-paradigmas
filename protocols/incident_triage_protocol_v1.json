@@ -1,0 +1,109 @@
+{
+  "protocol_id": "PROTO-IT-TRIAGE",
+  "version": "1.0.0",
+  "title": "Protocolo Didatico Sintetico de Triagem de Incidentes de TI",
+  "is_synthetic": true,
+  "disclosure": "Protocolo sintetico criado exclusivamente para fins didaticos nesta disciplina de IA. Inspira-se nos principios do NIST SP 800-61 Rev. 3 (2025) e do Google SRE Book Cap. 14 (2016), mas os limiares numericos e mapeamentos de severidade sao invencoes didaticas e nao representam norma oficial de nenhuma organizacao real.",
+  "primary_sources": [
+    {
+      "id": "NIST-SP-800-61r3",
+      "title": "Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile",
+      "authors": "Alexander Nelson, Sanjay Rekhi, Karen Scarfone, Murugiah Souppaya (NIST)",
+      "year": "2025",
+      "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+      "doi": "10.6028/NIST.SP.800-61r3"
+    },
+    {
+      "id": "GOOGLE-SRE-CH14",
+      "title": "Site Reliability Engineering, Chapter 14: Managing Incidents",
+      "authors": "Andrew Stribblehill (ed. Betsy Beyer et al., Google / O'Reilly)",
+      "year": "2016",
+      "url": "https://sre.google/sre-book/managing-incidents/",
+      "doi": ""
+    }
+  ],
+  "sections": [
+    {
+      "section_id": "SEC-1.1",
+      "title": "SEV1 por Indisponibilidade de Servico Critico",
+      "summary": "Classificar como SEV1_CRITICO quando um servico critico (core) esta fora do ar afetando parcela alta de usuarios ou sem contorno imediato.",
+      "criteria": [
+        "core_service_down == true e affected_user_ratio == high",
+        "ou core_service_down == true e workaround_available == false"
+      ],
+      "source_inspiration": "GOOGLE-SRE-CH14 (impacto severo ao usuario em funcao central)"
+    },
+    {
+      "section_id": "SEC-1.2",
+      "title": "SEV1 por Exfiltracao ou Comprometimento Ativo de Seguranca",
+      "summary": "Classificar como SEV1_CRITICO quando ha suspeita de violacao de seguranca combinada com sinal de exfiltracao de dados ou credenciais.",
+      "criteria": [
+        "security_breach_suspected == true e data_exfiltration_signal == true",
+        "exige contencao imediata mesmo que metricas de disponibilidade estejam normais"
+      ],
+      "source_inspiration": "NIST-SP-800-61r3 (contencao prioritaria de risco cibernetico ativo)"
+    },
+    {
+      "section_id": "SEC-2.1",
+      "title": "SEV2 por Degradacao Relevante Sem Contorno",
+      "summary": "Classificar como SEV2_ALTO quando o servico core permanece de pe, mas ha taxa de erro alta ou latencia degradada sem workaround efetivo.",
+      "criteria": [
+        "core_service_down == false",
+        "error_rate_high == true ou latency_degraded == true",
+        "workaround_available == false"
+      ],
+      "source_inspiration": "GOOGLE-SRE-CH14 (degradacao relevante sem contorno facil)"
+    },
+    {
+      "section_id": "SEC-2.2",
+      "title": "SEV2 por Impacto Amplo com Contorno Parcial",
+      "summary": "Classificar como SEV2_ALTO quando a taxa de erro esta alta e o alcance e alto, mesmo existindo contorno temporario, pois a exposicao operacional exige resposta ativa.",
+      "criteria": [
+        "core_service_down == false",
+        "affected_user_ratio == high e error_rate_high == true"
+      ],
+      "source_inspiration": "GOOGLE-SRE-CH14 (severidade guiada por impacto ao usuario)"
+    },
+    {
+      "section_id": "SEC-2.3",
+      "title": "SEV2 por Suspeita de Seguranca Sem Exfiltracao Confirmada",
+      "summary": "Classificar como SEV2_ALTO quando ha suspeita de incidente de seguranca sem sinal confirmado de exfiltracao, acionando investigacao prioritaria.",
+      "criteria": [
+        "security_breach_suspected == true e data_exfiltration_signal != true"
+      ],
+      "source_inspiration": "NIST-SP-800-61r3 (deteccao e analise prioritaria de anomalia de seguranca)"
+    },
+    {
+      "section_id": "SEC-3.1",
+      "title": "SEV3 por Incidente Localizado ou Mitigado por Contorno",
+      "summary": "Classificar como SEV3_MODERADO quando o servico core opera normalmente, nao ha suspeita de seguranca, o alcance e baixo ou medio e existe contorno documentado.",
+      "criteria": [
+        "core_service_down == false",
+        "security_breach_suspected == false",
+        "workaround_available == true",
+        "affected_user_ratio em {low, medium}"
+      ],
+      "source_inspiration": "GOOGLE-SRE-CH14 (impacto menor ou contorno transparente)"
+    },
+    {
+      "section_id": "SEC-4.1",
+      "title": "Abstencao por Evidencia Insuficiente",
+      "summary": "Recomendar ABSTER_COLETAR_DADOS quando faltam sinais essenciais para distinguir entre severidades e nao ha gatilho critico comprovado.",
+      "criteria": [
+        "3 ou mais fatos essenciais desconhecidos sem gatilho SEV1 comprovado",
+        "indicar explicitamente quais evidencias devem ser coletadas"
+      ],
+      "source_inspiration": "Principio de triagem segura com incerteza explicita (didatico)"
+    },
+    {
+      "section_id": "SEC-4.2",
+      "title": "Abstencao por Contradicao entre Telemetria e Relato",
+      "summary": "Recomendar ABSTER_COLETAR_DADOS quando a narrativa textual contradiz diretamente um fato estruturado de telemetria sem evidenciar exfiltracao ativa.",
+      "criteria": [
+        "divergencia factual direta entre telemetria estruturada e relato textual",
+        "exige verificacao humana imediata antes de rebaixar ou escalar"
+      ],
+      "source_inspiration": "GOOGLE-SRE-CH14 (fonte unica de verdade do estado do incidente)"
+    }
+  ]
+}

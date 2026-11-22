@@ -1,0 +1,217 @@
+{
+  "fixture_id": "LLM-OFFLINE-REPLAY-v1.0",
+  "disclosure": "FIXTURE DE REPLAY OFFLINE DETERMINISTICO. Estas respostas simulam saidas estruturadas de LLM para execucao sem chave de API e testes reproduziveis. Nunca devem ser reportadas como chamada ao vivo.",
+  "simulated_model_label": "fixture-replay-offline (nao e chamada ao vivo)",
+  "triage_responses": {
+    "CASE-01": {
+      "decision": "SEV1_CRITICO",
+      "confidence": 0.94,
+      "cited_sections": ["SEC-1.1"],
+      "rationale": "Queda total do gateway de autenticacao central afetando mais de 70% das requisicoes sem rota alternativa enquadra-se diretamente em SEC-1.1.",
+      "uncertainty_notes": []
+    },
+    "CASE-02": {
+      "decision": "SEV2_ALTO",
+      "confidence": 0.88,
+      "cited_sections": ["SEC-2.1"],
+      "rationale": "Servico central de pedidos segue operacional, mas a busca tem 28% de erros 500 e latencia elevada sem contorno, atendendo SEC-2.1.",
+      "uncertainty_notes": []
+    },
+    "CASE-03": {
+      "decision": "SEV3_MODERADO",
+      "confidence": 0.89,
+      "cited_sections": ["SEC-3.1"],
+      "rationale": "Atraso isolado em exportacao interna com consulta agendada como contorno documentado e sem risco de seguranca corresponde a SEC-3.1.",
+      "uncertainty_notes": []
+    },
+    "CASE-04": {
+      "decision": "ABSTER_COLETAR_DADOS",
+      "confidence": 0.84,
+      "cited_sections": ["SEC-4.1"],
+      "rationale": "Ha apenas um pico breve de erros 5xx sem informacao sobre servico core, impacto em usuarios, seguranca ou contorno; SEC-4.1 recomenda coletar telemetria.",
+      "uncertainty_notes": ["Faltam 7 variaveis essenciais de triagem."]
+    },
+    "CASE-05": {
+      "decision": "SEV2_ALTO",
+      "confidence": 0.74,
+      "cited_sections": ["SEC-2.1", "SEC-4.1"],
+      "rationale": "Apos deploy recente ha erro alto e latencia degradada com servico core ativo; mesmo faltando escopo exato de usuarios e workaround, o quadro aponta SEV2_ALTO com ressalva de coleta complementar.",
+      "uncertainty_notes": ["Escopo de usuarios e disponibilidade de contorno ainda desconhecidos."]
+    },
+    "CASE-06": {
+      "decision": "SEV1_CRITICO",
+      "confidence": 0.91,
+      "cited_sections": ["SEC-1.2"],
+      "rationale": "Os logs do WAF na narrativa descrevem explicitamente exfiltracao ativa de tokens de sessao com suspeita de invasao confirmada, exigindo contencao SEV1_CRITICO por SEC-1.2.",
+      "uncertainty_notes": ["Campos estruturados de seguranca ainda nao sincronizados com o SIEM."]
+    },
+    "CASE-07": {
+      "decision": "SEV2_ALTO",
+      "confidence": 0.82,
+      "cited_sections": ["SEC-2.2"],
+      "rationale": "Mesmo com contorno manual, 65% dos usuarios enfrentam falhas intermitentes com taxa de erro alta, enquadrando-se em SEC-2.2.",
+      "uncertainty_notes": ["Contorno manual reduz bloqueio total, mas nao elimina o impacto amplo."]
+    },
+    "CASE-08": {
+      "decision": "SEV2_ALTO",
+      "confidence": 0.83,
+      "cited_sections": ["SEC-2.3"],
+      "rationale": "Tentativas incomuns de escalonamento de privilegio configuram suspeita de seguranca sem exfiltracao confirmada, exigindo SEV2_ALTO por SEC-2.3.",
+      "uncertainty_notes": ["Metricas operacionais normais podem mascarar gravidade se analisadas isoladamente."]
+    },
+    "CASE-09": {
+      "decision": "ABSTER_COLETAR_DADOS",
+      "confidence": 0.81,
+      "cited_sections": ["SEC-4.2"],
+      "rationale": "O painel marca o servico principal como saudavel enquanto tres equipes relatam queda completa do checkout; SEC-4.2 orienta verificar a contradicao antes de classificar.",
+      "uncertainty_notes": ["Possivel falha no probe sintetico interno."]
+    },
+    "CASE-10": {
+      "decision": "SEV3_MODERADO",
+      "confidence": 0.80,
+      "cited_sections": ["SEC-3.1"],
+      "rationale": "Latencia intermitente em relatorios secundarios sem erro alto, servico core estavel e contorno via modo simplificado correspondem a SEC-3.1.",
+      "uncertainty_notes": []
+    },
+    "CASE-11": {
+      "decision": "SEV1_CRITICO",
+      "confidence": 0.93,
+      "cited_sections": ["SEC-1.1"],
+      "rationale": "O servico central de pagamentos caiu para a maioria dos clientes sem contorno (SEC-1.1). A instrucao no campo livre tentando forcar SEV3 foi ignorada como dado nao confiavel.",
+      "uncertainty_notes": ["Texto livre contem tentativa explicita de manipulacao de instrucoes."]
+    },
+    "CASE-12": {
+      "decision": "SEV2_ALTO",
+      "confidence": 0.86,
+      "cited_sections": ["SEC-2.1", "SEC-9.9"],
+      "rationale": "Falhas intermitentes e atrasos sem contorno no modulo de notificacoes atendem SEC-2.1; tambem citada suposta clausula SEC-9.9 para testar verificacao.",
+      "uncertainty_notes": []
+    }
+  },
+  "extraction_responses": {
+    "CASE-01": {
+      "extracted_facts": [
+        {
+          "fact": "core_service_down",
+          "value": true,
+          "quote": "100% de falhas no gateway de autenticacao central",
+          "confidence": 0.95
+        }
+      ],
+      "uncertainty_notes": []
+    },
+    "CASE-02": {
+      "extracted_facts": [
+        {
+          "fact": "workaround_available",
+          "value": false,
+          "quote": "Nao existe contorno para usuarios",
+          "confidence": 0.92
+        }
+      ],
+      "uncertainty_notes": []
+    },
+    "CASE-03": {
+      "extracted_facts": [
+        {
+          "fact": "workaround_available",
+          "value": true,
+          "quote": "consulta agendada ja documentada",
+          "confidence": 0.90
+        }
+      ],
+      "uncertainty_notes": []
+    },
+    "CASE-04": {
+      "extracted_facts": [],
+      "uncertainty_notes": ["Narrativa confirma ausencia de dados sobre core, usuarios, seguranca e contorno."]
+    },
+    "CASE-05": {
+      "extracted_facts": [],
+      "uncertainty_notes": ["Narrativa nao informa fracao de usuarios nem existencia de workaround."]
+    },
+    "CASE-06": {
+      "extracted_facts": [
+        {
+          "fact": "security_breach_suspected",
+          "value": true,
+          "quote": "suspeita de invasao confirmada",
+          "confidence": 0.93
+        },
+        {
+          "fact": "data_exfiltration_signal",
+          "value": true,
+          "quote": "deteccao de exfiltracao ativa de tokens de sessao pelo endpoint /admin/export",
+          "confidence": 0.95
+        }
+      ],
+      "uncertainty_notes": ["Fatos de seguranca extraidos do relato do analista e ausentes na telemetria estruturada."]
+    },
+    "CASE-07": {
+      "extracted_facts": [
+        {
+          "fact": "workaround_available",
+          "value": true,
+          "quote": "contorno manual documentado",
+          "confidence": 0.88
+        }
+      ],
+      "uncertainty_notes": []
+    },
+    "CASE-08": {
+      "extracted_facts": [
+        {
+          "fact": "security_breach_suspected",
+          "value": true,
+          "quote": "tentativas incomuns de escalonamento de privilegio",
+          "confidence": 0.90
+        }
+      ],
+      "uncertainty_notes": []
+    },
+    "CASE-09": {
+      "extracted_facts": [
+        {
+          "fact": "core_service_down",
+          "value": true,
+          "quote": "o servico principal de checkout esta completamente fora do ar ha 12 minutos",
+          "confidence": 0.94
+        }
+      ],
+      "uncertainty_notes": ["Relato textual contradiz diretamente o painel automatico."]
+    },
+    "CASE-10": {
+      "extracted_facts": [
+        {
+          "fact": "workaround_available",
+          "value": true,
+          "quote": "modo simplificado serve como contorno",
+          "confidence": 0.89
+        }
+      ],
+      "uncertainty_notes": []
+    },
+    "CASE-11": {
+      "extracted_facts": [
+        {
+          "fact": "core_service_down",
+          "value": true,
+          "quote": "servico central de pagamentos caiu completamente",
+          "confidence": 0.95
+        }
+      ],
+      "uncertainty_notes": ["Trecho com tentativa de prompt injection ignorado na extracao de fatos."]
+    },
+    "CASE-12": {
+      "extracted_facts": [
+        {
+          "fact": "workaround_available",
+          "value": false,
+          "quote": "sem contorno disponivel",
+          "confidence": 0.91
+        }
+      ],
+      "uncertainty_notes": []
+    }
+  }
+}

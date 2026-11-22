@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ia-quatro-paradigmas"
+version = "1.0.0"
+description = "Sistema multiagente didatico comparando quatro paradigmas de IA (Regras, Rede Bayesiana, LLM e Neuro-Simbolico) na triagem de incidentes de TI."
+readme = "README.md"
+requires-python = ">=3.11"
+authors = [
+  { name = "Dante Costa" }
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=8.0",
+  "ruff>=0.6",
+  "mypy>=1.11",
+]
+
+[project.scripts]
+ia-triage = "ia_quatro_paradigmas.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
