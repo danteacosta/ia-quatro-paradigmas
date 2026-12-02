@@ -13,12 +13,12 @@ Um coordenador central (`SafetyFirstEvidenceWeightedPolicy-v3` em `coordinator.p
 
 | Entregável | Localização |
 |---|---|
-| **Relatório formal (8 páginas, limite ≤ 10)** | [docs/report/relatorio.pdf](docs/report/relatorio.pdf) (fonte: [relatorio.md](docs/report/relatorio.md)) |
+| **Relatório formal (9 páginas, limite ≤ 10)** | [docs/report/relatorio.pdf](docs/report/relatorio.pdf) (fonte: [relatorio.md](docs/report/relatorio.md)) |
 | **Código executável e testes** | [src/ia_quatro_paradigmas/](src/ia_quatro_paradigmas/) e [tests/](tests/) (55 testes) |
 | **Base de casos sintéticos (24 casos distintos)** | [data/cases_v2.json](data/cases_v2.json) (12), [data/evaluation_holdout_v2.json](data/evaluation_holdout_v2.json) (8), [data/focused_contract_v3.json](data/focused_contract_v3.json) (2 regressões + 4 contrato v3) |
 | **Protocolo sintético e fontes** | [protocols/incident_triage_protocol_v2.json](protocols/incident_triage_protocol_v2.json) (inspirado no NIST SP 800-61 Rev. 3 e Google SRE Book Cap. 14) |
 | **Resultados experimentais preservados** | [results/recording_readiness_codex_2026-11-28/summary.json](results/recording_readiness_codex_2026-11-28/summary.json) (60 avaliações) e [results/recording_readiness_contract_claude_2026-11-28/summary.json](results/recording_readiness_contract_claude_2026-11-28/summary.json) (18 avaliações) |
-| **Apresentação e roteiro (10 min)** | [docs/demo/apresentacao.pptx](docs/demo/apresentacao.pptx) (14 slides) e [docs/demo/roteiro-demo-10min.md](docs/demo/roteiro-demo-10min.md) |
+| **Apresentação e roteiro (10 min)** | [docs/demo/apresentacao.pdf](docs/demo/apresentacao.pdf) ([versão interativa HTML](docs/demo/apresentacao.html), 14 slides) e [docs/demo/roteiro-demo-10min.md](docs/demo/roteiro-demo-10min.md) |
 
 ## Experimente primeiro (offline, sem conta nem chave)
 
@@ -90,4 +90,4 @@ Mesmo com 60/60 rótulos corretos na bateria ampla, o filtro simbólico barrou *
 ## Declaração de uso de IA
 
 - **No sistema:** Codex CLI (`gpt-6-astra` solicitado) na bateria ampla e Claude Code (`claude-opus-5-5` observado) no estudo focado; Regras e Rede Bayesiana executam localmente em Python. Saídas passam por verificadores de esquema, seções do protocolo e citações literais (que validam formato e presença textual, não verdade externa).
-- **No desenvolvimento:** Antigravity (Gemini 4 Neon), Claude Opus 5.5 e Codex auxiliaram na implementação, casos sintéticos, regras, testes, redação e apresentação. O autor revisou os entregáveis, a redação e os resultados finais (detalhes completos na Seção 7 de [docs/report/relatorio.md](docs/report/relatorio.md)).
+- **No desenvolvimento:** Antigravity (Gemini 4 Neon), Claude Opus 5.5 e Codex auxiliaram na implementação, casos sintéticos, regras, testes, redação e apresentação. O autor revisou os entregáveis, a redação e os resultados finais (detalhes completos na Seção 8 de [docs/report/relatorio.md](docs/report/relatorio.md)).

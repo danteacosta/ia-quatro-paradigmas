@@ -1,11 +1,11 @@
 # Roteiro de apresentação em 10 minutos (sobre os 14 slides)
 
-Este roteiro guia a gravação humana de 10 minutos diretamente sobre a apresentação [apresentacao.pptx](apresentacao.pptx), sem alternar para o terminal durante a fala. Ele percorre um caso completo com conflito (`CASE-06`), explica os quatro mecanismos, mostra a incerteza tipada (`CASE-09`), passa pela evidência real preservada de 28/11/2026, resume as quatro ablações e encerra com contribuições, limites e declaração de uso de IA.
+Este roteiro guia a gravação humana de 10 minutos diretamente sobre a apresentação [apresentacao.pdf](apresentacao.pdf), sem alternar para o terminal durante a fala. Ele percorre um caso completo com conflito (`CASE-06`), explica os quatro mecanismos, mostra a incerteza tipada (`CASE-09`), passa pela evidência real preservada de 28/11/2026, resume as quatro ablações e encerra com contribuições, limites e declaração de uso de IA.
 
 ## Antes de gravar
 
 - **Estado atual:** a gravação do vídeo e o ensaio humano cronometrado ainda não foram realizados. Os tempos abaixo são **alvos de ensaio** (total de 600 segundos, cerca de 1.140 palavras de fala sugerida, ritmo médio próximo de 115 palavras por minuto), não durações já medidas em vídeo.
-- **Fluxo em tela cheia:** apresente [apresentacao.pptx](apresentacao.pptx) do slide 1 ao 14 sem trocar de janela. O slide 10 já traz os trechos reais gravados em 28/11/2026 para o `CASE-06`; declare em voz alta que se trata de evidência preservada daquela execução, e não de uma sessão ao vivo nem de respostas sintéticas de fixture.
+- **Fluxo em tela cheia:** apresente [apresentacao.pdf](apresentacao.pdf) do slide 1 ao 14 sem trocar de janela. O slide 10 já traz os trechos reais gravados em 28/11/2026 para o `CASE-06`; declare em voz alta que se trata de evidência preservada daquela execução, e não de uma sessão ao vivo nem de respostas sintéticas de fixture.
 - **Regra de corte se o tempo apertar:** nunca pule o slide 14 (limitações e declaração de uso de IA). Se precisar ganhar 15 a 30 segundos durante a fala, encurte transições nos slides 4, 5 ou 12 sem omitir as quatro ablações nem a transparência final.
 - **Abreviações para traduzir na fala:** na primeira vez que aparecerem, diga o significado em português simples (`SEV1/SEV2/SEV3` = severidade crítica, alta e moderada; `WAF` = filtro de segurança web; `exfiltração` = vazamento indevido de dados; `token de sessão` = credencial de acesso; `LLM` = modelo de linguagem; `CPT` = tabela de probabilidades condicionais).
 

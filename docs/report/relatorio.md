@@ -121,11 +121,32 @@ Os resultados evidenciam mecanismos complementares com entradas e pontos cegos d
 
 A complementaridade entre LLM e neuro-simbólico aparece de forma simétrica dentro de uma mesma coorte histórica (`revised_v2_claude`, `policy v2`): na rep 3 de desenvolvimento (`CASE-06`), o LLM isolado absteve (`0,70`) enquanto o neuro-simbólico extraiu a exfiltração e classificou `SEV1` (`0,96`); já na rep 1 dos adicionais (`NEW-AI-06`), o LLM acertou (`24/24`) enquanto o neuro-simbólico falhou na interface pré-v3 (`value="desconhecido"`), levando o conjunto a `23/24`. Na bateria atual em Codex, o empate em `60/60` confirma que o ganho comprovado da arquitetura cooperativa está na **auditabilidade simbólica, preservação de divergências e políticas verificáveis de segurança e esclarecimento**, não em garantia de maior acurácia sobre o LLM isolado.
 
-## 7. Uso de LLM, limitações observadas e reprodução
+## 7. Discussão e conclusão
+
+### 7.1 Discussão
+
+Os experimentos evidenciam um ponto central frequentemente subestimado em comparações entre paradigmas de IA: **acurácia isolada em um conjunto sintético pequeno não captura o valor arquitetural de combinar abordagens distintas**. Na bateria ampla (60 avaliações), o agente LLM isolado empatou com o sistema completo (`60/60`). Se o critério fosse apenas maximizar concordância de rótulo nesses 20 casos, a arquitetura multiagente pareceria redundante.
+
+O valor da combinação aparece quando se examinam **confiabilidade, auditabilidade e comportamento sob incerteza ou conflito**:
+
+- **Separação entre percepção e decisão:** o LLM isolado mistura leitura de texto e escolha da severidade em uma única caixa-preta; mesmo com verificador de seções, não há garantia de que o argumento respeita as prioridades do protocolo. O agente neuro-simbólico separa explicitamente o que foi lido (fatos tipados + citações literais) do que foi decidido (regras `R02`/`R10`/`R11B`), permitindo inspecionar e vetar falhas na fronteira.
+- **Diferença estrutural entre probabilidade e norma:** a Rede Bayesiana ilustra por que inferência probabilística não substitui regras normativas. No `CASE-06`, marginalizar os dois nós de segurança ausentes e observar cinco métricas normais produz corretamente um posterior de `98,82%` para `SEV3` sob as CPTs sintéticas — exatamente o que a teoria probabilística prescreve — mas a política de segurança exige contenção imediata diante de exfiltração confirmada. Manter os dois mecanismos separados torna essa tensão explícita em vez de escondê-la em pesos arbitrários.
+- **Fragilidade real na fronteira neuro-simbólica:** a evolução da v2 para o contrato tipado v3 (`asserted`/`unknown`/`contested`) eliminou a ambiguidade entre valor e incerteza, mas não resolveu o problema semântico completo. As 5 citações literais do `title` barradas na bateria ampla e a citação genérica aceita em `error_rate_high` no `CASE-09` mostram que checagens sintáticas e literais contêm riscos, porém não substituem validação semântica nem verificação factual externa.
+- **Interpretação honesta da ablação:** o fato de remover `rule_agent`, `bayesian_agent` ou `llm_agent` manter `60/60` decorre do acoplamento arquitetural (o neuro-simbólico já incorpora tanto extração neural quanto o motor simbólico) e da assimetria de entradas. A queda para `48/60` sem o neuro-simbólico confirma que a ponte verificável entre narrativa e regras é o componente estruturalmente mais decisivo nesta configuração.
+
+### 7.2 Conclusão
+
+Este trabalho implementou e avaliou de forma reproduzível quatro paradigmas de IA — regras simbólicas com encadeamento para frente, Rede Bayesiana com inferência exata e marginalização, LLM orientado por protocolo e agente neuro-simbólico com contrato tipado — coordenados por uma política explícita de resolução de conflitos sem acesso ao gabarito.
+
+Em resposta à pergunta central do projeto, cada paradigma trouxe uma propriedade insubstituível: **regras** garantiram determinismo e rastreabilidade normativa; **Bayes** quantificou incerteza e marginalizou ausências sem imputar falsos; o **LLM** viabilizou a leitura flexível de relatos não estruturados; e o **neuro-simbólico** conectou interpretação textual a inferência auditável, sendo o único agente cuja remoção degradou o conjunto na ablação (`60/60` → `48/60`). Conclui-se que a combinação multiagente é mais útil não como promessa de acurácia superior em todo cenário, mas como arquitetura de **governança, explicabilidade e contenção segura de incertezas**.
+
+Como trabalhos futuros naturais, destacam-se: (i) estimar CPTs e pesos de coordenação a partir de dados reais de incidentes; (ii) complementar a verificação literal de citações com checagem de implicação semântica (*entailment*); e (iii) avaliar o sistema em uma base cega independente, construída por terceiros sem conhecimento prévio das regras e falhas do protótipo.
+
+## 8. Uso de LLM, limitações observadas e reprodução
 
 **No sistema:** a bateria ampla usou Codex CLI (`gpt-6-astra` solicitado, `observed_model=null` em 120 chamadas); o estudo focado usou Claude Code com wrapper fixando `claude-opus-5-5` (observado em 36 chamadas; `--mode claude` genérico usa o modelo padrão da CLI local). Ambos rodaram em pasta temporária vazia, sem ferramentas/MCP e sem acesso ao gabarito. Regras e Bayes executam localmente em Python (biblioteca padrão). Custos em USD não foram coletados.
 
-**No desenvolvimento e autoria:** ferramentas de IA (Antigravity/Gemini 4 Neon, Claude Opus 5.5 e Codex) auxiliaram na implementação de código, casos sintéticos, regras, testes, redação e checagens técnicas. A suíte atual passa em Ruff, mypy (21 arquivos) e **55 testes (71 subtestes)**. O autor revisou os entregáveis, a redação e os resultados finais; a gravação do vídeo de 10 minutos sobre os slides (`docs/demo/apresentacao.pptx` e `roteiro-demo-10min.md`) é a etapa final de apresentação.
+**No desenvolvimento e autoria:** ferramentas de IA (Antigravity/Gemini 4 Neon, Claude Opus 5.5 e Codex) auxiliaram na implementação de código, casos sintéticos, regras, testes, redação e checagens técnicas. A suíte atual passa em Ruff, mypy (21 arquivos) e **55 testes (71 subtestes)**. O autor revisou os entregáveis, a redação e os resultados finais; a gravação do vídeo de 10 minutos sobre os slides (`docs/demo/apresentacao.pdf` e `roteiro-demo-10min.md`) é a etapa final de apresentação.
 
 **Limitações observadas e como foram tratadas:**
 - *Ambiguidade valor vs. incerteza (v2):* a falha real em `NEW-AI-06` (`value="desconhecido"`) originou o contrato tipado v3 (`asserted`/`unknown`/`contested`), aprovado em 18/18 no estudo focado.
@@ -134,7 +155,7 @@ A complementaridade entre LLM e neuro-simbólico aparece de forma simétrica den
 - *Defeitos de fronteira corrigidos em revisão:* testes de regressão passaram a cobrir overflow de confiança (`10**400`), preservação da variável observada na Rede Bayesiana, veto cruzado de `R10` sob premissa contestada, proibição de autocorroboração `SEV1` por Bayes, preservação de confiança baixa (`<= 0,25`) ao remover seção inválida, e saída parcial explícita com código de erro `3` sob falha de provedor neural.
 - *Limites estruturais mantidos:* os 24 casos são sintéticos e inspecionados; pesos, fator de citação e CPTs são didáticos; `seed`/`temperature` não são fixados; a remoção de seção inexistente no LLM (`0` ocorrências ao vivo) só foi exercitada via fixtures e testes unitários.
 
-## 8. Referências
+## 9. Referências
 
 **Fundamentos dos paradigmas de IA:**
 1. Russell, S.; Norvig, P. (2020). *Artificial Intelligence: A Modern Approach* (4th ed.). Pearson. (Cap. 7–9 para sistemas baseados em regras e encadeamento para frente; Cap. 12–13 para Redes Bayesianas e inferência probabilística exata.)

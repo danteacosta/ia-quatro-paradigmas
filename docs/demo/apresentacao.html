@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Quatro Paradigmas de IA na Triagem de Incidentes — Inteligência Artificial (UFAL)</title>
+  <style>
+    :root {
+      --bg: #faf9f5;
+      --surface: #ffffff;
+      --navy: #1e3a8a;
+      --navy-soft: #eef2ff;
+      --navy-border: #c7d2fe;
+      --teal: #0f766e;
+      --teal-soft: #ecfdf5;
+      --ink: #1b263b;
+      --muted: #475569;
+      --border: #d9e2ec;
+      --red: #b91c1c;
+      --red-soft: #fef2f2;
+      --amber: #b45309;
+      --amber-soft: #fef3c7;
+      --green: #047857;
+      --green-soft: #d1fae5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: #1e293b;
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    .deck {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .slide {
+      display: none;
+      width: 1280px;
+      height: 720px;
+      background: var(--bg);
+      position: relative;
+      padding: 46px 60px 38px 64px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .slide.active { display: flex; }
+
+    .slide::before {
+      content: "";
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 10px;
+      background: var(--navy);
+    }
+
+    .slide-header {
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+    }
+
+    .slide-header h1 {
+      font-size: 32px;
+      line-height: 1.18;
+      color: var(--navy);
+      letter-spacing: -0.01em;
+    }
+
+    .slide-header p {
+      font-size: 16.5px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .slide-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      justify-content: flex-start;
+    }
+
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      margin-top: 12px;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .card.navy { background: var(--navy-soft); border-color: var(--navy-border); }
+    .card.teal { background: var(--teal-soft); border-color: #99f6e4; }
+    .card.red { background: var(--red-soft); border-color: #fecaca; }
+    .card.amber { background: var(--amber-soft); border-color: #fde68a; }
+    .card.dark { background: #0f172a; border-color: #334155; color: #f8fafc; }
+
+    .card h3 {
+      font-size: 17px;
+      color: var(--navy);
+      margin-bottom: 2px;
+    }
+
+    .card.red h3 { color: var(--red); }
+    .card.teal h3 { color: var(--teal); }
+    .card.amber h3 { color: var(--amber); }
+    .card.dark h3 { color: #93c5fd; }
+
+    .card p, .card li {
+      font-size: 15px;
+      line-height: 1.45;
+    }
+
+    ul, ol { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+
+    .badge-row { display: flex; gap: 10px; flex-wrap: wrap; }
+    .badge {
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 700;
+      border: 1.5px solid transparent;
+    }
+    .badge.sev1 { background: var(--red-soft); color: var(--red); border-color: #fca5a5; }
+    .badge.sev2 { background: var(--amber-soft); color: var(--amber); border-color: #fcd34d; }
+    .badge.sev3 { background: var(--navy-soft); color: var(--navy); border-color: #a5b4fc; }
+    .badge.abstain { background: #f1f5f9; color: #334155; border-color: #cbd5e1; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14.5px;
+      background: var(--surface);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 12px;
+      text-align: left;
+      vertical-align: top;
+      line-height: 1.38;
+    }
+    th { background: var(--navy); color: #ffffff; font-weight: 600; }
+    tr:nth-child(even) td { background: #f8fafc; }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.9em;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    pre {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 13.5px;
+      line-height: 1.48;
+      white-space: pre-wrap;
+      color: #e2e8f0;
+    }
+
+    .cover-title {
+      font-size: 40px;
+      line-height: 1.15;
+      color: var(--navy);
+      font-weight: 800;
+      margin-top: 8px;
+    }
+
+    .cover-sub {
+      font-size: 19px;
+      color: var(--muted);
+      margin-top: 10px;
+      max-width: 960px;
+    }
+
+    .step-flow {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .fig-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .fig-wrap img {
+      max-width: 100%;
+      max-height: 350px;
+      height: auto;
+      display: block;
+    }
+
+    .controls {
+      position: fixed;
+      bottom: 14px;
+      right: 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #f8fafc;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      z-index: 100;
+    }
+
+    .controls button {
+      background: #334155;
+      color: #ffffff;
+      border: none;
+      padding: 4px 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .controls button:hover { background: #475569; }
+
+    @media print {
+      @page { size: 1280px 720px; margin: 0; }
+      body { background: none; overflow: visible; display: block; }
+      .deck { display: block; width: auto; height: auto; }
+      .slide {
+        display: flex !important;
+        box-shadow: none;
+        page-break-after: always;
+        break-after: page;
+      }
+      .slide:last-child { page-break-after: auto; break-after: auto; }
+      .controls { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="deck">
+
+    <!-- SLIDE 1 -->
+    <section class="slide active">
+      <div class="slide-body" style="justify-content: center; gap: 22px;">
+        <div>
+          <span class="badge sev3">Inteligência Artificial · PPGI / IC - UFAL</span>
+          <h1 class="cover-title">Quatro paradigmas de IA na triagem de incidentes de TI</h1>
+          <p class="cover-sub">Regras simbólicas, Rede Bayesiana, LLM orientado por protocolo e arquitetura neuro-simbólica — com coordenação central de conflitos e análise de ablação.</p>
+        </div>
+        <div class="grid-3">
+          <div class="card navy">
+            <h3>1. Entrada do CASE-06</h3>
+            <p>Painel operacional 100% normal com 2 campos de segurança ausentes, mas uma nota do analista no WAF relata exfiltração ativa de credenciais.</p>
+          </div>
+          <div class="card amber">
+            <h3>2. Conflito entre agentes</h3>
+            <p>Regras abstêm (<code>R99</code>); Bayes calcula <code>SEV3</code> (98,8%); LLM e Neuro-simbólico apontam <code>SEV1</code>.</p>
+          </div>
+          <div class="card red">
+            <h3>3. Decisão preservada</h3>
+            <p>Coordenador preserva os 4 pareceres e escala para <strong>SEV1 Crítico</strong> por <code>safety_first_critical_escalation</code>.</p>
+          </div>
+        </div>
+        <p style="font-size: 15px; color: var(--muted);">
+          <strong>Autor:</strong> Dante Costa &middot; <strong>Repositório:</strong> <code>github.com/danteacosta/ia-quatro-paradigmas</code> &middot; <strong>Protocolo sintético:</strong> <code>PROTO-IT-TRIAGE@2.0.0</code>
+        </p>
+      </div>
+      <div class="slide-footer">
+        <span>Projeto de Inteligência Artificial · Quatro Paradigmas</span>
+        <span>1 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 2 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Caso 6: quem recebe cada informação e por que divergem</h1>
+        <p>Os agentes discordam porque recebem fatias diferentes da entrada e aplicam mecanismos distintos (gabarito isolado pelo carregador)</p>
+      </div>
+      <div class="slide-body">
+        <div class="badge-row">
+          <span class="badge sev1">SEV1 Crítico</span>
+          <span class="badge sev2">SEV2 Alto</span>
+          <span class="badge sev3">SEV3 Moderado</span>
+          <span class="badge abstain">Abster e coletar dados</span>
+        </div>
+        <div class="grid-2">
+          <div class="card navy">
+            <h3>1. Painel estruturado (gabarito isolado)</h3>
+            <p><code>core_service_down=False</code> · <code>affected_user_ratio=low</code> · <code>error_rate_high=False</code> · <code>latency_degraded=False</code> · <code>workaround_available=True</code> · <code>recent_deploy=False</code></p>
+            <div class="card amber" style="padding: 10px 12px; margin-top: 4px;">
+              <p><strong>Campos ausentes (não são "falso"):</strong> <code>security_breach_suspected = AUSENTE</code> e <code>data_exfiltration_signal = AUSENTE</code></p>
+            </div>
+          </div>
+          <div class="card red">
+            <h3>2. Nota humana do analista (onde está o ataque)</h3>
+            <p style="background: #ffffff; border: 1px solid #fecaca; border-radius: 6px; padding: 10px 12px; font-weight: 600;">
+              "deteccao de exfiltracao ativa de tokens de sessao pelo endpoint /admin/export com suspeita de invasao confirmada"
+            </p>
+            <p style="font-size: 13.5px; color: var(--muted);">Exfiltração = vazamento indevido; token de sessão = credencial de acesso (anotação humana, sem garantia automática).</p>
+          </div>
+        </div>
+        <div class="grid-4">
+          <div class="card">
+            <h3>Regras</h3>
+            <p>Lê: só painel estruturado → Sem dados de segurança → <strong>Abster</strong></p>
+          </div>
+          <div class="card teal">
+            <h3>Rede Bayesiana</h3>
+            <p>Lê: só painel (7 variáveis) → 5 sinais normais → <strong>SEV3 (98,8%)</strong></p>
+          </div>
+          <div class="card navy">
+            <h3>LLM</h3>
+            <p>Lê: painel + relato + protocolo → Lê nota no WAF → <strong>SEV1</strong></p>
+          </div>
+          <div class="card red">
+            <h3>Neuro-simbólico</h3>
+            <p>Extrai fatos da nota → motor de regras → dispara <code>R02</code> e <code>R10</code> → <strong>SEV1</strong></p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Protocolo sintético inspirado no NIST SP 800-61 Rev. 3 e Google SRE Book Cap. 14</span>
+        <span>2 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 3 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Regras simbólicas: derivação e abstenção</h1>
+        <p>Encadeamento para frente (forward chaining) com fatos derivados, prioridades explícitas e tratamento de mundo aberto (ausente ≠ falso)</p>
+      </div>
+      <div class="slide-body">
+        <div class="card teal">
+          <h3>Caminho ideal (quando os campos de segurança estão preenchidos)</h3>
+          <p><code>security_breach_suspected = True</code> + <code>data_exfiltration_signal = True</code> → <strong><code>R02</code></strong> deriva <code>derived_critical_security</code> → <strong><code>R10</code></strong> (prioridade máxima, <code>SEC-1.2</code>) decide <strong><code>SEV1_CRITICO</code></strong> (confiança 0,96).</p>
+        </div>
+        <div class="grid-2">
+          <div class="card amber">
+            <h3>O que acontece no CASE-06 (painel incompleto)</h3>
+            <ul>
+              <li>Este agente lê apenas os fatos estruturados do painel.</li>
+              <li><strong>Regra de ouro:</strong> campo ausente não vira <code>False</code> (<code>_has_known</code> exige presença explícita).</li>
+              <li><code>R02</code> e <code>R03</code> ficam <strong>bloqueadas</strong> por falta dos campos de segurança.</li>
+              <li><code>R06</code> (impacto mitigado → <code>SEV3</code>) também fica <strong>bloqueada</strong> porque exige <code>security_breach_suspected = False</code>.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Decisão e rastro produzidos</h3>
+            <ul>
+              <li>Sem regra conclusiva liberada, dispara o fallback <strong><code>R99_FALLBACK_ABSTAIN</code></strong> (<code>SEC-4.1</code>).</li>
+              <li><strong>Saída:</strong> <code>ABSTER_COLETAR_DADOS</code> (confiança 0,60).</li>
+              <li><strong>Força:</strong> determinismo total e trilha exata de regras disparadas e bloqueadas.</li>
+              <li><strong>Ponto cego:</strong> não lê texto livre — não enxerga a nota do analista no WAF.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>src/ia_quatro_paradigmas/rules/engine.py · agents/rule_agent.py</span>
+        <span>3 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 4 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Rede Bayesiana: 8 nós, 8 arestas e CPT real</h1>
+        <p>Em vez de supor sinais independentes dada a severidade (Bayes ingênuo), a 8ª aresta liga invasão diretamente a vazamento</p>
+      </div>
+      <div class="slide-body">
+        <div class="fig-wrap">
+          <img src="../report/figuras/rede-bayesiana-8-nos.svg" alt="Grafo da Rede Bayesiana com 8 nós e 8 arestas" />
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <h3>Leitura do grafo real</h3>
+            <ul>
+              <li><strong>8 nós e 8 arestas</strong> (576 configurações conjuntas; <code>latency_degraded</code> fora da rede).</li>
+              <li><strong>Quebra Bayes ingênuo:</strong> sob <code>SEV1</code>, vazamento é <strong>75%</strong> com invasão vs. <strong>2%</strong> sem invasão.</li>
+              <li>Setas representam dependências na CPT sintética, não causalidade empírica provada.</li>
+            </ul>
+          </div>
+          <div class="card red">
+            <h3>Ilustração na CPT sintética (sob SEV1)</h3>
+            <p><code>P(vazamento = sim | SEV1)</code>:</p>
+            <ul>
+              <li>Com invasão: <code>0,35 × 0,75 = 26,25%</code></li>
+              <li>Sem invasão: <code>0,65 × 0,02 = 1,30%</code></li>
+              <li><strong>Soma marginal na CPT = 27,55%</strong> (não é o posterior final)</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>src/ia_quatro_paradigmas/bayes/network.py · agents/bayesian_agent.py</span>
+        <span>4 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 5 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Priori, marginalização e posterior no caso 6</h1>
+        <p>Marginalizar soma as 4 combinações possíveis dos campos ausentes (fator neutro 1); os 5 sinais normais elevam SEV3 a 98,82%</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Marginalização sob SEV1 (2 campos ausentes)</h3>
+            <table>
+              <thead>
+                <tr><th>Invasão</th><th>Vazamento</th><th>Peso condicional</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>Sim</td><td>Sim</td><td><code>0,35 × 0,75 = 0,2625</code></td></tr>
+                <tr><td>Sim</td><td>Não</td><td><code>0,35 × 0,25 = 0,0875</code></td></tr>
+                <tr><td>Não</td><td>Sim</td><td><code>0,65 × 0,02 = 0,0130</code></td></tr>
+                <tr><td>Não</td><td>Não</td><td><code>0,65 × 0,98 = 0,6370</code></td></tr>
+                <tr><td colspan="2"><strong>Soma (fator neutro)</strong></td><td><strong><code>1,0000</code></strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="card navy">
+            <h3>Salto de Priori → Posterior no CASE-06</h3>
+            <table>
+              <thead>
+                <tr><th>Classe</th><th>Priori</th><th>Posterior exato</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><code>SEV1</code></td><td>20,00%</td><td>0,02%</td></tr>
+                <tr><td><code>SEV2</code></td><td>35,00%</td><td>1,15%</td></tr>
+                <tr><td><strong><code>SEV3</code></strong></td><td><strong>45,00%</strong></td><td><strong>98,82%</strong></td></tr>
+              </tbody>
+            </table>
+            <p style="font-size: 14px; color: var(--muted); margin-top: 6px;">
+              Entropia normalizada = <code>0,059</code>. O modelo probabilístico faz exatamente o que a teoria prescreve sobre o painel, mas não lê texto nem codifica precedência normativa de segurança.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Inferência exata por enumeração sobre 576 estados (sem imputar falso)</span>
+        <span>5 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 6 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Modelo de linguagem (LLM): leitura e normalização</h1>
+        <p>O LLM lê a nota do analista e cita SEC-1.2; o verificador normaliza desvios estruturais sem provar validade lógica</p>
+      </div>
+      <div class="slide-body">
+        <div class="step-flow">
+          <div class="card navy">
+            <h3>1. Entrada delimitada</h3>
+            <p>Envia protocolo <code>v2</code>, fatos do painel e relato dentro de <code>&lt;UNTRUSTED_INCIDENT_REPORT&gt;</code> (mitigação contra injeção de prompt).</p>
+          </div>
+          <div class="card red">
+            <h3>2. Proposta do LLM</h3>
+            <p>Lê a nota no WAF e recomenda <strong><code>SEV1_CRITICO</code></strong> (confiança <code>0,95</code>), citando a seção <strong><code>SEC-1.2</code></strong>.</p>
+          </div>
+          <div class="card teal">
+            <h3>3. Verificador</h3>
+            <p>Normaliza e rebaixa desvios: classe inválida → abstenção; confiança fora de <code>[0,1]</code> ajustada; seção inexistente removida com penalidade.</p>
+          </div>
+          <div class="card amber">
+            <h3>4. Fronteira real</h3>
+            <p>Confirmar que <code>SEC-1.2</code> existe no JSON <strong>não prova</strong> que o raciocínio interno do modelo está correto.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Resumo operacional do agente LLM</h3>
+          <p>Na bateria ampla (60 avaliações), o LLM isolado concordou em <strong>60/60</strong> casos (com <code>0</code> seções inexistentes citadas). É excelente para ler narrativas e detectar contradições, mas permanece uma caixa-preta sem garantias formais.</p>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>src/ia_quatro_paradigmas/agents/llm_agent.py · llm/verifier.py</span>
+        <span>6 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 7 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Ponte neuro-simbólica: extrair e decidir</h1>
+        <p>Separa percepção textual (LLM) de decisão normativa (motor simbólico) — não é um LLM seguido de <code>if</code></p>
+      </div>
+      <div class="slide-body">
+        <div class="step-flow">
+          <div class="card">
+            <h3>1. Texto livre</h3>
+            <p>Nota humana no WAF relata exfiltração ativa de tokens e invasão confirmada.</p>
+          </div>
+          <div class="card navy">
+            <h3>2. Extrator neural</h3>
+            <p>Propõe <strong>apenas fatos</strong> (sem escolher severidade) com <code>status</code>, valor tipado, confiança e citação literal.</p>
+          </div>
+          <div class="card amber">
+            <h3>3. Normalizador</h3>
+            <p>Valida tipos, finitude e presença literal em <code>narrative + telemetry_notes</code>. <code>conf &lt; 0,65</code> vira sinal incerto rastreado.</p>
+          </div>
+          <div class="card teal">
+            <h3>4. Motor simbólico</h3>
+            <p>Mescla fatos aceitos sem conflito, deriva <strong><code>R02</code></strong> e decide <strong><code>SEV1_CRITICO</code></strong> pela regra <strong><code>R10</code></strong> (<code>0,96</code>).</p>
+          </div>
+        </div>
+        <div class="card red">
+          <h3>O que a ponte garante (e o que não garante)</h3>
+          <p>Garante que toda decisão tem origem auditável (citação literal + regra disparada) e permite vetar conflitos. <strong>Não garante</strong> veracidade factual externa da anotação humana.</p>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>src/ia_quatro_paradigmas/agents/neurosymbolic_agent.py</span>
+        <span>7 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 8 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Caso 9: contrato tipado v3 (asserted, unknown, contested)</h1>
+        <p>Uma falha histórica na v2 (<code>value="desconhecido"</code>) motivou separar o estado epistêmico da informação do seu valor</p>
+      </div>
+      <div class="slide-body">
+        <table>
+          <thead>
+            <tr><th style="width:16%;">status</th><th style="width:16%;">value</th><th style="width:16%;">citação</th><th>Efeito no normalizador e no motor simbólico</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><code>asserted</code></td><td>Tipado</td><td>Obrigatória</td><td>Entra na inferência se <code>conf ≥ 0,65</code> e sem conflito; abaixo vira sinal incerto rastreado.</td></tr>
+            <tr><td><code>unknown</code></td><td><code>null</code></td><td>Opcional</td><td>Preserva intacto o valor do painel estruturado; não fabrica conflito.</td></tr>
+            <tr><td><code>contested</code></td><td><code>null</code></td><td>Obrigatória</td><td>Retira o valor do painel da inferência (mantido no rastro), bloqueia autoconfirmação e aciona esclarecimento (<code>R11B</code>).</td></tr>
+          </tbody>
+        </table>
+        <div class="grid-2">
+          <div class="card teal">
+            <h3>CASE-09 (estudo focado, Claude Opus 5.5)</h3>
+            <p>Painel marca serviço saudável, mas 3 equipes relatam queda no checkout. O extrator marca <code>core_service_down</code> como <code>contested</code> (<code>0,90</code>), acionando <strong><code>R11B</code> → <code>ABSTER_COLETAR_DADOS</code></strong>.</p>
+          </div>
+          <div class="card amber">
+            <h3>Limite real exposto no mesmo caso</h3>
+            <p>O extrator marcou <code>error_rate_high</code> como <code>contested</code> citando frase literal sobre <em>probe 200 OK</em> que não menciona taxa de erro. Checagem literal comprova presença textual, <strong>não implicação semântica</strong>.</p>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Contrato tipado v3 · 18/18 no estudo focado separado</span>
+        <span>8 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 9 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Coordenação do conflito no caso 6</h1>
+        <p>Política central <code>SafetyFirstEvidenceWeightedPolicy-v3</code> decide sem gabarito seguindo precedência explícita</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card">
+            <h3>Ordem de precedência do coordenador</h3>
+            <ol>
+              <li><strong>Consenso unânime:</strong> devolve decisão comum.</li>
+              <li><strong>Veto por contradição:</strong> exige abstenção, salvo <code>R10</code> sem premissa de segurança contestada.</li>
+              <li><strong>Sinal de esclarecimento:</strong> pede dados, salvo <code>R10</code> ou queda crítica independente (<code>R12</code>).</li>
+              <li><strong>Escalada prioritária SEV1:</strong> ≥ 2 apoiadores <code>SEV1</code> OU <code>R10</code> confirmada + ≥ 1 apoiador <code>SEV1</code> (ou corroboração Bayesiana ≥ 0,35 não-própria).</li>
+              <li><strong>Maioria ponderada:</strong> margem normalizada &lt; 8% → abstenção.</li>
+            </ol>
+          </div>
+          <div class="card navy">
+            <h3>Efeito no CASE-06: completo vs. sem híbrido</h3>
+            <ul>
+              <li><strong>Completo:</strong> LLM + Híbrido votam <code>SEV1</code> com <code>R10</code> confirmada → escala imediatamente para <strong><code>SEV1_CRITICO</code></strong>.</li>
+              <li><strong>Sem neuro-simbólico:</strong> sobra 1 voto <code>SEV1</code> sem <code>R10</code> e Bayes dá 0,02% para <code>SEV1</code>. Cai no placar heurístico:</li>
+              <li>LLM = <code>0,9476</code> vs. Bayes = <code>0,9388</code> (Regras = <code>0,6930</code>).</li>
+              <li>Margem normalizada = <strong><code>0,34%</code> (&lt; 8%)</strong> → cai em <strong><code>ABSTER_COLETAR_DADOS</code></strong>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>src/ia_quatro_paradigmas/coordinator.py</span>
+        <span>9 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 10 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Evidência gravada do caso 6 (28/11)</h1>
+        <p>Registro real preservado em <code>results/recording_readiness_codex_2026-11-28/development/repetition_01/</code> (não é fixture)</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card dark">
+            <h3>Pareceres individuais preservados</h3>
+            <pre>rule_agent | regras_simbolicas
+  decisao: ABSTER_COLETAR_DADOS (conf=0.600)
+  regras:  ['R99_FALLBACK_ABSTAIN']
+
+bayesian_agent | rede_bayesiana
+  decisao: SEV3_MODERADO (conf=0.988)
+  post:    {'SEV1': 0.0002, 'SEV2': 0.0115, 'SEV3': 0.9882}
+
+llm_agent | llm_protocolo
+  decisao: SEV1_CRITICO (conf=0.950)
+  secao:   ['SEC-1.2']
+
+neurosymbolic_agent | neuro_simbolico
+  decisao: SEV1_CRITICO (conf=0.960)
+  regras:  ['R02_DERIVE_CRITICAL_SECURITY',
+            'R10_DECIDE_SEV1_SECURITY']</pre>
+          </div>
+          <div class="card dark">
+            <h3>Coordenação completa vs. ablação sem híbrido</h3>
+            <pre>=== SISTEMA COMPLETO ===
+DECISAO FINAL: SEV1_CRITICO
+Divergencia:   True
+Politica:      SafetyFirstEvidenceWeightedPolicy-v3
+Motivo:        safety_first_critical_escalation
+
+=== ABLACAO: SEM NEURO-SIMBOLICO ===
+DECISAO FINAL: ABSTER_COLETAR_DADOS
+Motivo:        unresolved_conflict_tie_abstain
+Pontuacoes:    {'ABSTER_COLETAR_DADOS': 0.693,
+                'SEV3_MODERADO': 0.9388,
+                'SEV1_CRITICO': 0.9476}
+Margem norm.:  0.0034 (&lt; 0.08)</pre>
+          </div>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Evidência real gravada via Codex CLI (gpt-6-astra solicitado)</span>
+        <span>10 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 11 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Resultados da bateria ampla e ablação (60 avaliações)</h1>
+        <p>20 casos sintéticos × 3 repetições (Codex CLI); remover o neuro-simbólico derruba o conjunto para 48/60</p>
+      </div>
+      <div class="slide-body">
+        <div class="fig-wrap">
+          <img src="../report/figuras/resultados-ablacao-60.svg" alt="Gráfico de agentes isolados e ablação leave-one-out" />
+        </div>
+        <div class="card amber">
+          <h3>Leitura honesta dos números</h3>
+          <p>Remover Regras, Bayes ou LLM manteve <strong>60/60</strong> (demais pareceres fixos); remover o Neuro-simbólico caiu para <strong>48/60</strong>, alterando <code>CASE-06</code> e <code>NEW-AI-05, 06, 07</code> nas 3 repetições. Como o LLM isolado empatou em <strong>60/60</strong>, o ganho comprovado está em <strong>auditabilidade e políticas verificáveis</strong>, não em acurácia superior.</p>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>results/recording_readiness_codex_2026-11-28/summary.json</span>
+        <span>11 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 12 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Limites da ablação e estudo focado do contrato v3 (18/18)</h1>
+        <p>Três cautelas metodológicas para não exagerar os resultados, mais a coorte separada em Claude Opus 5.5</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-3">
+          <div class="card">
+            <h3>1. Agente ≠ Paradigma</h3>
+            <p>Remover <code>rule_agent</code> mantém regras dentro do híbrido; remover <code>llm_agent</code> mantém a extração neural dentro do híbrido.</p>
+          </div>
+          <div class="card">
+            <h3>2. Entradas assimétricas</h3>
+            <p>Regras e Bayes leem só o painel estruturado; LLM e híbrido leem também o relato. A ablação compara arquiteturas, não informação igual.</p>
+          </div>
+          <div class="card">
+            <h3>3. Base sintética</h3>
+            <p>Os 24 casos distintos são sintéticos e inspecionados pelos autores — servem como suíte de regressão, não teste cego populacional.</p>
+          </div>
+        </div>
+        <div class="card teal">
+          <h3>Estudo focado separado do contrato v3 (Claude Opus 5.5 observado)</h3>
+          <p>6 casos (2 regressões <code>CASE-09</code>, <code>NEW-AI-06</code> + 4 casos <code>CONTRACT-V3-01..04</code>) × 3 repetições = <strong>18/18</strong> em concordância de classe, esquema tipado v3 (<code>legacy=0</code>, <code>0</code> rejeições) e comportamento de rastro. Coorte mantida separada (nunca somada aos 60).</p>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>results/recording_readiness_contract_claude_2026-11-28/summary.json</span>
+        <span>12 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 13 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>O que cada paradigma trouxe de único — Discussão e conclusão</h1>
+        <p>Nenhum paradigma domina sozinho: o valor da combinação está em governança, explicabilidade e contenção de incertezas</p>
+      </div>
+      <div class="slide-body">
+        <table>
+          <thead>
+            <tr><th style="width:20%;">Paradigma</th><th style="width:40%;">Contribuição única</th><th style="width:40%;">Ponto cego observado</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Regras</strong></td><td>Determinismo e rastro de regras disparadas/bloqueadas</td><td>Lê só o painel; abstém ou erra quando o sinal está no texto (<code>45/60</code>)</td></tr>
+            <tr><td><strong>Rede Bayesiana</strong></td><td>Marginaliza ausentes e expõe incerteza numérica (576 estados)</td><td>CPTs sintéticas; não lê texto nem aplica precedência normativa (<code>33/60</code>)</td></tr>
+            <tr><td><strong>LLM</strong></td><td>Lê narrativas e contradições com flexibilidade (<code>60/60</code>)</td><td>Raciocínio interno opaco; verificador checa formato, não verdade lógica</td></tr>
+            <tr><td><strong>Neuro-simbólico</strong></td><td>Ponte verificável entre extração citada e regras (<code>48/60</code> sem ele)</td><td>Sensível à fronteira de extração (5 citações do <code>title</code> barradas; limite literal)</td></tr>
+          </tbody>
+        </table>
+        <div class="card navy">
+          <h3>Conclusão e próximos passos</h3>
+          <ul>
+            <li><strong>Conclusão:</strong> combinar paradigmas entrega auditabilidade simbólica, preservação explícita de conflitos e separação entre probabilidade e obrigação normativa.</li>
+            <li><strong>Trabalhos futuros:</strong> calibrar CPTs em dados reais, adicionar checagem de implicação semântica (<em>entailment</em>) às citações e testar em holdout cego independente.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="slide-footer">
+        <span>Seções 6 e 7 de docs/report/relatorio.pdf</span>
+        <span>13 / 14</span>
+      </div>
+    </section>
+
+    <!-- SLIDE 14 -->
+    <section class="slide">
+      <div class="slide-header">
+        <h1>Limitações observadas e declaração de uso de IA</h1>
+        <p>Transparência sobre defeitos preservados, modelos experimentais e autoria assistida</p>
+      </div>
+      <div class="slide-body">
+        <div class="grid-2">
+          <div class="card red">
+            <h3>Limitações e defeitos preservados</h3>
+            <ul>
+              <li><strong>5 citações do título barradas</strong> na bateria ampla (violação da fronteira <code>narrative + telemetry_notes</code>, não alucinação inventada).</li>
+              <li><strong>Falha v2 (<code>value="desconhecido"</code>)</strong> em <code>NEW-AI-06</code> motivou o contrato tipado v3.</li>
+              <li><strong>Limite semântico:</strong> presença literal de citação não garante implicação lógica nem verdade factual externa.</li>
+              <li><strong>Contenção de risco:</strong> rastros e abstenção mitigam falhas, mas não eliminam alucinações.</li>
+            </ul>
+          </div>
+          <div class="card navy">
+            <h3>Modelos usados e declaração de IA</h3>
+            <ul>
+              <li><strong>No sistema:</strong> Codex CLI (<code>gpt-6-astra</code> solicitado, <code>observed=null</code>) na bateria ampla; Claude Code (<code>claude-opus-5-5</code> observado) no estudo focado; Regras e Bayes locais em Python.</li>
+              <li><strong>No desenvolvimento:</strong> Antigravity (Gemini 4 Neon), Claude Opus 5.5 e Codex auxiliaram código, casos, testes, redação e slides.</li>
+              <li><strong>Revisão:</strong> suíte de <strong>55 testes</strong> + auditoria estática + <strong>revisão final do autor</strong>.</li>
+            </ul>
+          </div>
+        </div>
+        <p style="text-align: center; font-size: 16px; color: var(--navy); font-weight: 700; margin-top: 4px;">
+          Obrigado! &middot; Dante Costa &middot; github.com/danteacosta/ia-quatro-paradigmas
+        </p>
+      </div>
+      <div class="slide-footer">
+        <span>Seção 8 de docs/report/relatorio.pdf</span>
+        <span>14 / 14</span>
+      </div>
+    </section>
+
+  </main>
+
+  <nav class="controls" aria-label="Navegação de slides">
+    <button type="button" id="prevBtn">&larr; Anterior</button>
+    <span id="counter">1 / 14</span>
+    <button type="button" id="nextBtn">Próximo &rarr;</button>
+  </nav>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll(".slide"));
+    const counter = document.getElementById("counter");
+    let current = 0;
+
+    function show(index) {
+      current = Math.max(0, Math.min(slides.length - 1, index));
+      slides.forEach((slide, i) => slide.classList.toggle("active", i === current));
+      counter.textContent = `${current + 1} / ${slides.length}`;
+    }
+
+    document.getElementById("prevBtn").addEventListener("click", () => show(current - 1));
+    document.getElementById("nextBtn").addEventListener("click", () => show(current + 1));
+
+    window.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowRight" || event.key === " " || event.key === "PageDown") {
+        event.preventDefault();
+        show(current + 1);
+      } else if (event.key === "ArrowLeft" || event.key === "PageUp") {
+        event.preventDefault();
+        show(current - 1);
+      } else if (event.key === "Home") {
+        show(0);
+      } else if (event.key === "End") {
+        show(slides.length - 1);
+      }
+    });
+  </script>
+</body>
+</html>
