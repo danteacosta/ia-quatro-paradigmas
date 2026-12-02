@@ -1,5 +1,5 @@
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from ia_quatro_paradigmas.agents.bayesian_agent import BayesianNetworkAgent
 from ia_quatro_paradigmas.agents.llm_agent import LLMAgent
@@ -8,13 +8,12 @@ from ia_quatro_paradigmas.agents.rule_agent import RuleBasedAgent
 from ia_quatro_paradigmas.bayes.network import build_incident_bayesian_network
 from ia_quatro_paradigmas.coordinator import ConflictCoordinator
 from ia_quatro_paradigmas.dataset import load_protocol, load_runtime_cases
-from ia_quatro_paradigmas.domain import Decision, IncidentCase
+from ia_quatro_paradigmas.domain import Decision
 from ia_quatro_paradigmas.llm.provider import (
     FixtureLLMProvider,
     LLMProviderError,
     LLMResponse,
 )
-
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -80,6 +79,20 @@ class TestAgentsAndCoordinator(unittest.TestCase):
             posterior_imputed_false["SEV1"],
             places=3,
         )
+
+    def test_bayesian_posterior_preserves_observed_query_and_rejects_unknown_query(self) -> None:
+        network = build_incident_bayesian_network()
+        for severity in ("SEV1", "SEV2", "SEV3"):
+            with self.subTest(observed_severity=severity):
+                posterior = network.exact_posterior(
+                    {"IncidentSeverity": severity, "error_rate_high": "true"}
+                )
+                self.assertEqual(
+                    posterior,
+                    {state: 1.0 if state == severity else 0.0 for state in ("SEV1", "SEV2", "SEV3")},
+                )
+        with self.assertRaisesRegex(ValueError, "desconhecida"):
+            network.exact_posterior({}, query_var="unknown-query")
 
     def test_rule_agent_chains_derived_facts_and_abstains_on_sparse_case(self) -> None:
         agent = RuleBasedAgent()

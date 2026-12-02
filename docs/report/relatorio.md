@@ -1,158 +1,158 @@
-# Comparacao de Quatro Paradigmas de Inteligencia Artificial na Triagem Multiagente de Incidentes de TI
+# Quatro paradigmas de IA na triagem de incidentes de TI
 
-**Autor:** Dante Costa  
-**Disciplina:** Inteligencia Artificial (Avaliacao Unica / Projetão)  
-**Repositorio:** `ia-quatro-paradigmas` (versao `1.0.0`)  
-**Data:** 22 de novembro de 2026  
+**Autor:** Dante Costa · **Disciplina:** Inteligência Artificial · **Data:** 01/12/2026  
+**Projeto:** `ia-quatro-paradigmas` · Protocolo sintético `PROTO-IT-TRIAGE@2.0.0`
 
-> **Aviso de transparencia experimental:** Os resultados numericos apresentados neste relatorio provem de execucao real do codigo sobre 12 casos sinteticos (`results/offline_fixture/experiment_results.json`). Os agentes de **Regras Simbolicas** e **Rede Bayesiana** executam seus motores deterministicos reais; por ausencia de chave de API no ambiente local no momento da geracao, o **Agente LLM** e o extrator do **Agente Neuro-Simbolico** executam em modo explicitamente rotulado `fixture_replay_offline` (replay deterministico local em `data/llm_fixtures.json`, nao uma chamada ao vivo). O cliente HTTP real (`OpenAICompatibleProvider`) esta implementado e testado em contrato; a bateria ao vivo (`--mode live`) permanece registrada como pendente ate configuracao da chave em `.env`.
+## 1. Problema e exemplo completo
 
----
+Um chamado de suporte pode chegar com métricas operacionais incompletas e um relato humano que contradiz o painel. Este projeto compara quatro paradigmas de Inteligência Artificial aplicados à mesma tarefa de triagem de gravidade: **regras simbólicas**, **Rede Bayesiana**, **modelo de linguagem (LLM)** e uma **arquitetura neuro-simbólica**. Cada agente propõe uma ação entre crítico (`SEV1`), alto (`SEV2`), moderado (`SEV3`) ou abstenção para coletar dados (`ABSTER_COLETAR_DADOS`). Todos os incidentes, tabelas probabilísticas e limiares são sintéticos e didáticos; o domínio de TI foi escolhido para tornar conflitos e incertezas facilmente auditáveis.
 
-## 1. Problema, dominio escolhido e protocolo sintetico
+No **CASE-06**, os seis campos operacionais do painel estão normais, mas faltam os dois campos de segurança. No texto livre, um analista registrou uma nota no filtro web (WAF) relatando exfiltração ativa de tokens de sessão e suspeita de invasão confirmada (anotação humana, sem garantia automática de veracidade). Na repetição 1 da bateria ampla atual (`Codex CLI`, `gpt-6-astra` solicitado), os quatro agentes produzem pareceres divergentes:
 
-A especificacao do projeto exige comparar quatro paradigmas de IA (motor de regras, Rede Bayesiana, LLM e neuro-simbolico) em um sistema multiagente cooperativo com resolucao explicita de conflitos e estudo de ablacao, sem impor um dominio obrigatorio. Como decisao de implementacao (registrada em `docs/decisions/ADR-001-domain-and-protocol.md`), escolheu-se a **triagem de incidentes de TI**, um dominio sem dados pessoais e sem decisoes reais sobre individuos, no qual convivem regras deterministicas de seguranca, telemetria incompleta, relatos textuais livres e contradicoes entre monitoramento automatico e operadores.
+| Agente | Parecer antes da coordenação | Explicação produzida |
+|---|---|---|
+| Regras | Abster; confiança 0,600 | Faltam os campos de segurança exigidos pelas regras (`R99`) |
+| Bayes | SEV3; posterior 0,988 | Marginaliza campos ausentes; 5 métricas normais dominam o posterior |
+| LLM | SEV1; confiança 0,950 | Lê a nota do analista no relato e cita a seção `SEC-1.2` |
+| Neuro-simbólico | SEV1; confiança 0,960 | Extrai 2 fatos de segurança com citações literais; dispara `R02` e `R10` |
 
-Para fundamentar os agentes sem inventar clausulas atribuindo-as a normas oficiais, definiu-se o protocolo local, versionado e explicitamente sintetico **`PROTO-IT-TRIAGE v1.0.0`** (`protocols/incident_triage_protocol_v1.json`, `is_synthetic: true`). Suas oito secoes (`SEC-1.1` a `SEC-4.2`) classificam cada incidente em uma de quatro decisoes: `SEV1_CRITICO`, `SEV2_ALTO`, `SEV3_MODERADO` ou `ABSTER_COLETAR_DADOS`. O protocolo inspira-se em duas fontes primarias verificaveis: o **NIST SP 800-61 Rev. 3 (2025)**, para priorizacao de contencao diante de exfiltracao ou suspeita cibernetica, e o **Google SRE Book, Cap. 14 (2016)**, para severidade baseada em impacto ao usuario e postura conservadora ("when in doubt, declare"). Os limiares numericos e o mapeamento exato de secoes sao convencoes didaticas deste projeto.
-
----
+O coordenador (`SafetyFirstEvidenceWeightedPolicy-v3`) preserva os quatro pareceres e, após verificar que não há veto de premissa contestada, escala para **SEV1** por `safety_first_critical_escalation` (exige ≥ 2 apoiadores `SEV1` ou `R10` confirmada com ≥ 1 apoiador `SEV1`; o `CASE-06` satisfaz ambos). Removendo o neuro-simbólico, o placar heurístico entre Bayes (`0,9388`) e LLM (`0,9476`) fica dentro de uma margem normalizada de ~0,34% (abaixo do limiar de 8%), levando à abstenção. A confirmação simbólica atesta aderência a tipos, citações literais e condições das regras, não verdade externa da anotação.
 
 ## 2. Arquitetura e papel de cada agente
 
-Todos os agentes compartilham o mesmo contrato de entrada e saida (`src/ia_quatro_paradigmas/domain.py`): recebem um `IncidentCase` (titulo, narrativa, `known_facts`, `unknown_facts` e `telemetry_notes`, sem qualquer acesso ao gabarito) mais o `ProtocolDocument`, e retornam um `AgentRecommendation` imutavel contendo decisao, confianca em `[0, 1]`, flag `abstained`, evidencias rastreaveis, notas de incerteza, latencia, modo de execucao e o `paradigm_trace` especifico de cada paradigma.
+O fluxo de execução segue quatro etapas: **caso sem gabarito → quatro avaliações isoladas → coordenação central → decisão e rastros**. O carregador (`dataset.py`) separa `input_case` de `evaluation` antes de acionar qualquer agente; o gabarito existe apenas na camada de avaliação.
 
-| Agente | Paradigma | Mecanismo central | Tipo de explicacao | Principal limite |
-|---|---|---|---|---|
-| `rule_agent` | Regras Simbolicas | Encadeamento para frente em 2 estratos (`R01`-`R17`, `R99`) | Rastro de fatos derivados, regras disparadas e bloqueadas | Cego ao texto livre; rigido quando faltam 3+ campos |
-| `bayesian_agent` | Rede Bayesiana | DAG de 8 nos com CPTs normalizadas e inferencia exata | Posterior `P(Severity|E)`, entropia e variaveis marginalizadas | Cego ao texto livre; sintomas normais diluem regra de politica |
-| `llm_agent` | LLM com Protocolo | Prompt delimitado + verificador de esquema e secoes | Justificativa textual com IDs de secoes verificadas | Sujeito a alucinacao de citacoes, injecao e estocasticidade |
-| `neurosymbolic_agent` | Neuro-Simbolico | 3 estagios: extracao -> validacao/contradicao -> regras | Citacoes literais verificadas + delta simbolico (acrescimo/veto) | Depende do extrator neural; herda rigidez simbolica sem texto |
+| Agente | Mecanismo de decisão | Explicação produzida e limite principal |
+|---|---|---|
+| Regras | Encadeamento para frente (*forward chaining*) sobre fatos verdadeiros, falsos ou desconhecidos; deriva fatos intermediários (`R01`–`R06`) e decide por prioridade (`R10`–`R17`, `R99`) | Rastro completo de regras disparadas e bloqueadas. Determinístico, mas lê apenas o painel estruturado |
+| Rede Bayesiana | Inferência exata por enumeração em um grafo acíclico dirigido (DAG) com tabelas de probabilidades condicionais (CPTs) sintéticas | Expõe distribuição posterior, entropia normalizada e variáveis marginalizadas. Não lê texto livre nem expressa precedência normativa |
+| LLM | Lê fatos estruturados, narrativa delimitada (`<UNTRUSTED_INCIDENT_REPORT>`) e protocolo; propõe classe, confiança e seções | Explicação em linguagem natural. Um verificador normaliza classe, confiança e seções existentes, mas não prova validade lógica da justificativa |
+| Neuro-simbólico | O modelo extrai fatos candidatos tipados com citações literais; um normalizador valida e agrupa evidências; o motor simbólico infere ou pede esclarecimento | Combina citações verificáveis com rastro simbólico de regras. Depende da interpretação inicial do extrator |
 
-### 2.1 Agente 1: Motor de Regras Simbolico (`rules/engine.py`, `agents/rule_agent.py`)
+A **Rede Bayesiana** (`bayes/network.py`) possui **8 nós e 8 arestas** (576 configurações conjuntas; `latency_degraded` fica fora da rede). Em vez de assumir independência condicional entre todos os sinais dada a severidade (modelo *Bayes ingênuo*), a **oitava aresta** liga `security_breach_suspected` diretamente a `data_exfiltration_signal`: na CPT sintética sob `SEV1`, a chance de exfiltração sobe de **2%** sem invasão para **75%** com invasão. Campos ausentes são **marginalizados** (somados sobre todos os estados possíveis), jamais imputados como falsos.
 
-Implementa um motor real de encadeamento para frente (`ForwardChainingRuleEngine`) sobre memoria de trabalho trivalorada (`True`, `False`, desconhecido). No **Estrato 1 (Derivacao)**, sete regras (`R01` a `R07`) inferem fatos intermediarios como `derived_major_outage`, `derived_critical_security`, `derived_degradation_no_workaround` e `derived_insufficient_telemetry` (quando 3 ou mais fatos criticos estao ausentes). No **Estrato 2 (Decisao)**, oito regras priorizadas (`R10` a `R17`, mais fallback `R99`) determinam a classificacao final. Cada execucao registra a ordem exata de disparo e quais regras foram bloqueadas por fatos ausentes.
+![Grafo acíclico dirigido da Rede Bayesiana com 8 nós, 8 arestas e variáveis marginalizadas no CASE-06](figuras/rede-bayesiana-8-nos.svg)
 
-### 2.2 Agente 2: Rede Bayesiana Exata (`bayes/network.py`, `agents/bayesian_agent.py`)
+*Figura 1: Estrutura da Rede Bayesiana implementada (8 nós, 8 arestas, 576 configurações). A oitava aresta (em vermelho) modela a dependência direta entre suspeita de invasão e exfiltração; no `CASE-06`, os dois nós de segurança são marginalizados enquanto os cinco sinais operacionais normais elevam o posterior de `SEV3` para 98,82%.*
 
-Implementa uma Rede Bayesiana discreta real em um **DAG de 8 nos**: `IncidentSeverity` (raiz com priori didatica `SEV1=0.20, SEV2=0.35, SEV3=0.45`), `security_breach_suspected`, `data_exfiltration_signal` (filho de `IncidentSeverity` e `security_breach_suspected`), `core_service_down`, `affected_user_ratio`, `error_rate_high`, `workaround_available` e `recent_deploy`. A validacao automatica (`validate()`) verifica aciclicidade por ordenacao topologica de Kahn e normalizacao de todas as CPTs (`soma = 1.0`, tolerancia `1e-6`).
+O **agente neuro-simbólico** integra de fato os dois paradigmas: no `CASE-06`, os fatos extraídos da narrativa destravam a derivação `R02` e a regra `R10`; diante de conflito textual (`CASE-09`), o motor simbólico veta uma classificação prematura. Não se trata de um `if` aplicado sobre a resposta final do LLM.
 
-A inferencia `exact_posterior()` calcula $P(\text{IncidentSeverity} \mid E)$ por enumeracao exata da distribuicao conjunta, **marginalizando todas as variaveis ausentes** sem jamais imputa-las como `false` ou `0`. O teste automatizado `test_bayesian_network_is_valid_dag_and_marginalizes_missing_values` comprova que omitir variaveis gera posterior distinto de imputa-las como `false`. A politica de abstencao combina tres criterios: menos de 2 variaveis observadas, posterior maximo abaixo de `0.55` ou entropia normalizada de Shannon acima de `0.85`. As CPTs sao didaticas sinteticas (piramide operacional `SEV3 > SEV2 > SEV1`) e nao representam frequencias empiricas de producao.
+### Contrato explícito de extração (v3)
 
-### 2.3 Agente 3: LLM Fundamentado em Protocolo (`llm/provider.py`, `llm/verifier.py`, `agents/llm_agent.py`)
+Uma falha real na versão histórica v2 (`NEW-AI-06`, onde o modelo devolveu a string `value="desconhecido"`) mostrou o risco de misturar valor e incerteza. A versão final separa o **estado da informação** (`status`) do seu valor:
 
-Injeta o texto integral versionado de `PROTO-IT-TRIAGE v1.0.0` no prompt e isola a narrativa do incidente dentro das tags `<UNTRUSTED_INCIDENT_REPORT>...</UNTRUSTED_INCIDENT_REPORT>`. Antes da chamada, `detect_prompt_injection()` inspeciona padroes de sequestro de instrucoes (testado em `CASE-11`). Apos a resposta JSON, `verify_triage_payload()` valida esquema, faixa de confianca e verifica cada secao citada contra `protocol.section_ids()`. Referencias inexistentes (como `SEC-9.9` em `CASE-12`) sao removidas, registradas em `invalid_sections_removed` e penalizam a confianca em `-0.15` por citacao invalida; se nenhuma secao valida restar, a decisao e rebaixada para `ABSTER_COLETAR_DADOS`. Em caso de timeout ou indisponibilidade do provedor (`LLMProviderError`), o agente abstem com seguranca (`provider_unavailable=True`) sem fabricar consenso.
+| `status` | Significado | Tratamento simbólico |
+|---|---|---|
+| `asserted` | O texto afirma um Booleano ou uma faixa de alcance | Exige valor tipado, confiança finita em `[0, 1]` e citação literal em `narrative` ou `telemetry_notes`; entra na inferência se `conf >= 0,65` e sem conflito (abaixo vira sinal incerto) |
+| `unknown` | O texto não informa o valor | Exige `value=null` (citação opcional); mantém o rastro sem inventar conflito nem apagar telemetria |
+| `contested` | Há observações conflitantes sobre o fato | Exige `value=null` e citação real; retira o valor do painel da inferência (preservando-o no rastro), bloqueia autoconfirmação e sinaliza esclarecimento (`R11B`, respeitando regras de prioridade maior) |
 
-### 2.4 Agente 4: Agente Neuro-Simbolico (`agents/neurosymbolic_agent.py`)
+Status inválido não ativa fallback legado (entradas antigas sem `status` seguem legíveis apenas por compatibilidade, registradas no rastro), e notas livres nunca são promovidas a fatos.
 
-Combina genuinamente o mundo neural e o simbolico em **tres estagios auditaveis** (nao e uma chamada de LLM seguida de um `if`):
+## 3. Cooperação e resolução de conflitos
 
-1. **Extracao neural estruturada:** o LLM atua exclusivamente como extrator de fatos candidatos a partir da narrativa livre, obrigado a devolver um trecho literal (`quote`) e nivel de confianca, preservando ausencias como desconhecido.
-2. **Validacao simbolica e deteccao de contradicoes:** a camada simbolica descarta fatos fora do esquema, abaixo da confianca minima (`0.65`) ou cuja `quote` nao apareca literalmente na narrativa (bloqueando alucinacoes de extracao). Se um fato extraido contradisser `known_facts`, o agente registra uma `contradiction` explicita e remove o fato contestado em vez de sobrescreve-lo silenciosamente.
-3. **Inferencia e veto no motor simbolico:** a memoria de trabalho enriquecida (com flag `has_factual_contradiction`) alimenta o `ForwardChainingRuleEngine`. O rastro registra o `symbolic_delta`: em **`CASE-06`**, a extracao validada dos logs do WAF acrescenta `security_breach_suspected=True` e `data_exfiltration_signal=True`, permitindo ao motor inferir `SEV1_CRITICO` (onde regras puras abstinham); em **`CASE-09`**, a contradicao literal entre `core_service_down=False` e a narrativa aciona `R11_DECIDE_ABSTAIN_CONTRADICTION`, **vetando** o rebaixamento prematuro para `SEV2_ALTO`/`SEV3_MODERADO`.
+O coordenador (`SafetyFirstEvidenceWeightedPolicy-v3` em `coordinator.py`) recebe os quatro pareceres isolados, preserva todos no rastro e decide sem consultar o gabarito, seguindo esta ordem de precedência:
 
----
+1. **Consenso unânime:** devolve imediatamente a decisão comum.
+2. **Veto por contradição validada:** exige abstenção quando o neuro-simbólico registra contradição entre fontes, salvo se `R10` estiver confirmada sem premissa de segurança contestada.
+3. **Sinal de esclarecimento:** pede coleta de dados (`ABSTER_COLETAR_DADOS`) sob incerteza ou disputa relevante, exceto quando há `R10` confirmada ou queda crítica independente (`R12`) no neuro-simbólico.
+4. **Escalada prioritária de segurança (`SEV1`):** ativa se houver ≥ 2 apoiadores `SEV1`, ou `R10` confirmada (sem premissa de segurança contestada) com ≥ 1 apoiador `SEV1`, ou 1 apoiador `SEV1` não-Bayes corroborado por `P_Bayes(SEV1) ≥ 0,35` (um voto `SEV1` isolado da própria Rede Bayesiana não corrobora a si mesmo).
+5. **Maioria ponderada com margem mínima:** cada voto recebe `peso_base * confiança * fator_ancoragem`, com pesos didáticos (neuro-simbólico `1,25`; regras `1,10`; Bayes `1,00`; LLM `0,95`) e `fator_ancoragem = 1,05` com seção do protocolo citada ou `0,95` sem seção. Margem normalizada `(maior - segundo) / soma` abaixo de `0,08` produz abstenção.
 
-## 3. Cooperacao e politica de resolucao de conflitos
+Como a Rede Bayesiana anexa seção (`SEC-4.1`) apenas ao abster, suas classificações recebem peso efetivo `1,00 * 0,95 = 0,95`, enquanto o LLM com seção válida recebe `0,95 * 1,05 = 0,9975`. No `CASE-06` sem o neuro-simbólico, Bayes (`0,9388`) e LLM (`0,9476`) ficam separados por apenas ~0,34% (< 8%), disparando abstenção. O fator de citação é uma heurística didática de presença de referência, não verificação semântica nem probabilidade calibrada.
 
-O `ConflictCoordinator` (`src/ia_quatro_paradigmas/coordinator.py`) executa todos os agentes ativos de forma independente, armazena integralmente `recommendations_before_resolution` e aplica a politica deterministica **`SafetyFirstEvidenceWeightedPolicy-v1`**, sem nunca consultar gabarito:
+## 4. Casos e desenho experimental
 
-1. **Consenso unanime (`unanimous_consensus`):** se todos os agentes convergem, adota-se a decisao comum.
-2. **Veto por contradicao factual verificada (`neurosymbolic_factual_contradiction_veto`):** se o Neuro-Simbolico detectou contradicao literal entre telemetria e narrativa e nao ha exfiltracao `SEV1` confirmada, resolve-se para `ABSTER_COLETAR_DADOS` (`SEC-4.2`).
-3. **Assimetria de seguranca critica (`safety_first_critical_escalation`):** inspirada no principio "when in doubt, declare" do Google SRE, se ao menos dois agentes recomendam `SEV1_CRITICO` (ou se a regra deterministica de exfiltracao `R10` disparou, ou se 1 agente recomenda `SEV1` com $P_{\text{Bayes}}(\text{SEV1}) \ge 0.35$), escala-se para `SEV1_CRITICO`.
-4. **Maioria ponderada por evidencia (`evidence_weighted_majority`):** soma-se o peso de cada paradigma (`neuro_simbolico=1.25`, `regras_simbolicas=1.10`, `rede_bayesiana=1.00`, `llm_protocolo=0.95`) multiplicado pela confianca e por um fator de fundamentacao no protocolo (`1.05` com citacao valida, penalizado por `0.85` se houve citacao invalida removida). Se a margem normalizada entre o 1o e o 2o colocados for menor que `0.08`, o coordenador abstem (`unresolved_conflict_tie_abstain`).
+A base contém **24 casos sintéticos distintos**: 12 de desenvolvimento (`cases_v2.json`, preservando as entradas da v1 com correção auditada do rótulo de `CASE-05`), 8 adicionais (`evaluation_holdout_v2.json`) e 4 casos focados de contrato (`focused_contract_v3.json`, avaliados junto das regressões `CASE-09` e `NEW-AI-06`). Como todos os casos foram escritos e inspecionados pelos autores, representam uma suíte de regressão sintética, não um conjunto cego populacional.
 
----
+| Coorte (nunca somadas) | Casos avaliados | Backend e modelo | Repetições | Chamadas neurais |
+|---|---|---|---:|---:|
+| **Bateria ampla atual (28/11)** | 12 dev + 8 adicionais | Codex CLI (`gpt-6-astra` solicitado; `observed=null`) | 3 por conjunto | 120 |
+| **Estudo focado atual (28/11)** | 2 regressões + 4 `fresh_contract` | Claude Code (`claude-opus-5-5` observado via wrapper) | 3 | 36 |
+| **Coortes históricas (≤ 23/11)** | Versões anteriores arquivadas | Codex e Claude (detalhes no Apêndice) | 3 por conjunto | separadas |
 
-## 4. Base de casos sinteticos e metodologia de avaliacao
+As duas coortes de 28/11 avaliaram exatamente os mesmos 27 arquivos congelados de código, dados e protocolo (ver Apêndice), sem falhas de provedor nem deriva de hashes. Nenhum cliente fixa `seed` ou `temperature`, e coortes de provedores distintos nunca são somadas nem comparadas causalmente.
 
-A base `data/cases.json` (`IT-TRIAGE-SYNTH-12`) contem **12 casos sinteticos** divididos em quatro categorias: **3 faceis** (`CASE-01` a `CASE-03`), **3 com dados faltantes** (`CASE-04` a `CASE-06`), **4 ambiguos** (`CASE-07` a `CASE-10`) e **2 de estresse de verificacao/adversarial** (`CASE-11` com prompt injection; `CASE-12` com citacao inexistente `SEC-9.9` na fixture). Cada caso traz narrativa, fatos conhecidos/desconhecidos, gabarito esperado, secoes de `PROTO-IT-TRIAGE` e justificativa. Em runtime, `load_runtime_cases()` remove integralmente o bloco `evaluation` (comprovado em `tests/test_domain_and_dataset.py`).
+**O que a ablação `leave-one-out` mede (e o que não mede):** cada agente avalia cada caso uma única vez por repetição, e as quatro ablações reutilizam esses pareceres congelados sem novas chamadas de modelo. Remover um **agente** não remove o paradigma inteiro do sistema: sem `rule_agent`, o motor de regras continua ativo dentro do neuro-simbólico; sem `llm_agent`, a extração neural continua no neuro-simbólico. Além disso, os agentes recebem entradas diferentes (regras e Bayes leem apenas o painel). Portanto, a ablação compara **configurações arquiteturais**, não isolamento causal de paradigmas sob informação idêntica.
 
-Os criterios de avaliacao definidos antes da execucao foram: (a) acuracia exata frente ao gabarito (`correct/12`); (b) taxa de abstencao; (c) numero de conflitos reais comprovados em execucao; (d) mudancas de decisao e impacto de seguranca na ablacao leave-one-out; e (e) latencia media por caso.
+## 5. Resultados e análise
 
----
+### 5.1 Bateria ampla atual (Codex CLI, 60 avaliações)
 
-## 5. Resultados experimentais e ablacao leave-one-out
+A métrica é **concordância exata com o gabarito sintético** em 3 repetições completas dos 20 casos (`pass^3` indica acerto nas 3 repetições do mesmo caso):
 
-Os dados abaixo foram coletados diretamente de `results/offline_fixture/experiment_results.json` (modo `fixture_replay_offline`, 12 casos sinteticos).
+![Concordância de agentes isolados e ablação leave-one-out na bateria ampla de 60 avaliações](figuras/resultados-ablacao-60.svg)
 
-### 5.1 Desempenho individual por paradigma
+*Figura 2: Resultados da bateria ampla (60 avaliações). À esquerda, concordância individual de cada agente; à direita, impacto de remover um agente por vez mantendo os demais pareceres fixos.*
 
-| Agente | Paradigma | Acertos | Acuracia | Abstencoes | Latencia media (ms) | Erros observados |
-|---|---|---:|---:|---:|---:|---|
-| `rule_agent` | Regras Simbolicas | 9/12 | 75.0% | 3 | 0.007 | `CASE-05`, `CASE-06`, `CASE-09` |
-| `bayesian_agent` | Rede Bayesiana | 9/12 | 75.0% | 1 | 0.063 | `CASE-06`, `CASE-08`, `CASE-09` |
-| `llm_agent` | LLM + Verificador | 12/12 | 100.0% | 2 | 0.021 | Nenhum na fixture (`SEC-9.9` removida em `CASE-12`) |
-| `neurosymbolic_agent` | Neuro-Simbolico | 11/12 | 91.7% | 3 | 0.028 | `CASE-05` (herdou abstencao simbolica) |
+| Agente isolado | Desenvolvimento (36) | Adicionais (24) | Total (60) |
+|---|---:|---:|---:|
+| Regras | 30/36 | 15/24 | 45/60 |
+| Bayes | 24/36 | 9/24 | 33/60 |
+| LLM | 36/36 | 24/24 | 60/60 |
+| Neuro-simbólico | 36/36 | 24/24 | 60/60 |
 
-*Nota critica sobre o 100% do `llm_agent`:* esse resultado ocorre no replay deterministico de fixture, nao em chamadas estocasticas ao vivo. Em execucao real com LLM, espera-se variabilidade entre rodadas, latencia de centenas de milissegundos e potencial taxa de erro nao nula; por isso o relatorio nao conclui superioridade absoluta do LLM a partir da fixture.
+| Configuração (`policy v3`) | Desenvolvimento | Adicionais | `pass^3` | Decisões alteradas ao remover o agente |
+|---|---:|---:|---:|---|
+| Completo | 36/36 | 24/24 | 12/12 + 8/8 | Referência |
+| Sem regras / Sem Bayes / Sem LLM | 36/36 | 24/24 | 12/12 + 8/8 | Nenhuma em qualquer uma das três remoções |
+| Sem neuro-simbólico | 33/36 | 15/24 | 11/12 + 5/8 | `CASE-06` (dev); `NEW-AI-05`, `06` e `07` (adicionais) |
 
-### 5.2 Comparacao completa e quatro configuracoes leave-one-out
+Houve 4 conflitos por repetição em desenvolvimento (`CASE-05`, `06`, `08`, `09`) e 5 nos casos adicionais (`NEW-AI-04` a `08`). Os motivos de resolução nas 60 execuções foram: `unanimous_consensus` (33), `evidence_weighted_majority` (12), `neurosymbolic_uncertain_conflict_clarification` (12) e `safety_first_critical_escalation` (3). Como o **LLM isolado empatou com o conjunto completo (60/60)**, esta bateria não demonstra superioridade de acurácia do conjunto sobre o LLM isolado.
 
-| Configuracao | Acertos | Acuracia | Delta vs Completo | Abstencoes | Conflitos reais | Mudancas de decisao | Casos alterados |
-|---|---:|---:|---:|---:|---:|---:|---|
-| **Completo (4 agentes)** | 11/12 | 91.7% | 0.0 pp | 3 | 4 | 0 | nenhum |
-| `sem_rule_agent` | 12/12 | 100.0% | +8.3 pp | 2 | 4 | 1 | `CASE-05` |
-| `sem_bayesian_agent` | 11/12 | 91.7% | 0.0 pp | 3 | 3 | 0 | nenhum |
-| `sem_llm_agent` | 11/12 | 91.7% | 0.0 pp | 3 | 4 | 0 | nenhum |
-| `sem_neurosymbolic_agent` | 11/12 | 91.7% | 0.0 pp | 3 | 4 | 2 | `CASE-05`, `CASE-06` |
+**Defeitos de saída sob 60/60 rótulos corretos:** todas as 60 saídas neuro-simbólicas usaram o contrato v3 (`legacy=0`) e o LLM não citou nenhuma seção inexistente (`0`). Ainda assim, o filtro simbólico barrou **5 extrações** (`citacao_textual_nao_encontrada_na_narrativa`): `CASE-08` (reps 1–3) e `NEW-AI-01` (reps 1 e 3). Todas copiavam literalmente o campo `title` da entrada — não eram alucinações inventadas, mas violações da lista permitida pré-registrada (`narrative` + `telemetry_notes`), mantida inalterada. Como o painel já continha esses fatos, nenhum rótulo final mudou, mas o registro prova que zero erros de classe não implica zero defeitos de interface.
 
-### 5.3 Analise dos 4 conflitos reais e dos achados da ablacao
+### 5.2 Estudo focado do contrato v3 (Claude Opus 5.5, 18 avaliações)
 
-Quatro conflitos reais emergiram naturalmente da execucao dos agentes (superando o minimo de 2 exigido):
+No estudo focado sobre os mesmos 27 arquivos congelados, o sistema passou em **18/18** nas três dimensões auditadas (concordância de rótulo, esquema tipado v3 com `legacy=0` e 0 rejeições, e comportamento de rastro predefinido: 6/6 em `known_regression` e 12/12 no subgrupo `fresh_contract`). A verificação independente confirmou a política `v3` e pareceres idênticos nas 90 linhas (18 completas + 72 de ablação).
 
-1. **`CASE-05` (Telemetria parcial pos-deploy):** `rule_agent` e `neurosymbolic_agent` abstem por faltarem 3 fatos criticos (`R07`), enquanto `bayesian_agent` (marginalizando variaveis ausentes) e `llm_agent` recomendam `SEV2_ALTO`. No conjunto completo, a soma dos dois pesos simbolicos vence e o sistema abstem (erro frente ao gabarito `SEV2_ALTO`). **Achado negativo relevante:** na ablacao `sem_rule_agent`, a acuracia **sobe** de 91.7% para 100.0% (+8.3 pp) porque remove a dupla contagem de erros correlacionados entre dois agentes que compartilham o mesmo motor simbolico.
-2. **`CASE-06` (Exfiltracao apenas na narrativa):** `rule_agent` abstem (`0.600`), `bayesian_agent` calcula `P(SEV3)=0.988` (cego ao texto), enquanto `llm_agent` (`0.910`) e `neurosymbolic_agent` (`0.960`, apos extrair citacoes literais e disparar `R02/R10`) recomendam `SEV1_CRITICO`. O coordenador resolve para `SEV1_CRITICO` por `safety_first_critical_escalation`. **Achado critico mascarado na ablacao:** em `sem_neurosymbolic_agent`, a acuracia agregada permanece em `91.7%` (delta nulo de `0.0 pp`), mas duas decisoes mudam: ganha `CASE-05` e **perde o `SEV1_CRITICO` de exfiltracao em `CASE-06`**, demonstrando que acuracia agregada sem analise por severidade mascara regressoes graves de seguranca.
-3. **`CASE-08` (Suspeita de seguranca com metricas normais):** `bayesian_agent` recomenda `SEV3_MODERADO` puxado pelos sintomas operacionais baixos, enquanto `rule_agent`, `llm_agent` e `neurosymbolic_agent` impoem a regra de politica `SEC-2.3` (`SEV2_ALTO`). Na ablacao `sem_bayesian_agent`, os conflitos caem de 4 para 3 e nenhuma decisao final muda (resultado nulo no ensemble, embora Bayes siga unico na capacidade de marginalizacao em `CASE-05`).
-4. **`CASE-09` (Contradicao telemetria vs relato):** `rule_agent` recomenda `SEV2_ALTO` e `bayesian_agent` recomenda `SEV3_MODERADO`, mas `neurosymbolic_agent` detecta a contradicao literal em `core_service_down` e dispara o veto `R11`, levando o coordenador a `ABSTER_COLETAR_DADOS`.
+**Distinção causal:** no `CONTRACT-V3-03`, `data_exfiltration_signal` é desconhecido no painel, logo o agente de regras não dispara `R10`. Esse caso valida a preservação da disputa e o bloqueio de autoconfirmação, mas o veto cruzado contra `R10` obsoleta para premissa de segurança `known-true` é comprovado pelo teste de regressão de quatro agentes (`tests/test_coordinator_security_dispute.py`).
 
----
+## 6. O que cada paradigma trouxe de único?
 
-## 6. Resposta a pergunta central: o que cada paradigma trouxe de unico?
+Os resultados evidenciam mecanismos complementares com entradas e pontos cegos distintos:
 
-- **Motor de Regras Simbolico:** trouxe **auditabilidade deterministica e imposicao estrita de politicas** (`CASE-08`), com rastro exato de derivacoes e bloqueios, alem de imunidade estrutural a prompt injection (`CASE-11`). Nao le narrativa livre e sofre rigidez quando faltam campos (`CASE-05`, `CASE-06`).
-- **Rede Bayesiana Exata:** trouxe **tratamento matematicamente principiado de dados faltantes via marginalizacao** e quantificacao continua de incerteza via entropia de Shannon (`CASE-04`, `CASE-05`), permitindo decidir com telemetria parcial sem imputacoes arbitrarias. Seu limite e ser cega ao texto livre e deixar sintomas operacionais normais diluírem uma politica dura de seguranca (`CASE-08`).
-- **LLM Fundamentado em Protocolo:** trouxe **compreensao de narrativas nao estruturadas** e vinculacao textual as secoes do protocolo (`CASE-06`, `CASE-09`), mas exige verificacao externa rigorosa para conter alucinacao de citacoes (`SEC-9.9` capturada em `CASE-12`), tentativas de prompt injection (`CASE-11`) e risco de indisponibilidade/estocasticidade.
-- **Agente Neuro-Simbolico:** trouxe a **ponte verificavel entre texto livre e garantia simbolica**. Ele nao delega a decisao ao LLM: usa a extracao neural apenas para propor fatos com citacao literal conferida no texto e entrega a inferencia final ao motor de regras. Com isso, superou as regras puras em `CASE-06` (acrescimo simbolico) e vetou a falha da telemetria em `CASE-09` (veto por contradicao), provando valor concreto na ablacao ao impedir a perda de um incidente `SEV1_CRITICO`.
-
----
-
-## 7. Declaracao obrigatoria de uso de LLM, limitacoes e revisao
-
-### 7.1 Uso de LLM no sistema
-- **Arquitetura de chamada:** `OpenAICompatibleProvider` (`src/ia_quatro_paradigmas/llm/provider.py`), configurado via `.env` (`LLM_MODEL=gpt-4o-mini`, `LLM_TEMPERATURE=0.2`, `LLM_SEED=42`, `LLM_TIMEOUT_SECONDS=20`, exigindo HTTPS para endpoints remotos).
-- **Onde e usado:** no `LLMAgent` (triagem fundamentada em `PROTO-IT-TRIAGE v1.0.0`) e no Estagio 1 do `NeuroSymbolicAgent` (extracao de fatos com citacao literal).
-- **Verificacao das saidas:** validacao de esquema JSON, checagem de existencia das secoes citadas contra `protocol.section_ids()`, verificacao de substring literal das `quotes` na narrativa, deteccao de prompt injection e abstencao automatica em timeout/erro.
-- **Estado atual da execucao:** os numeros deste relatorio foram obtidos com `FixtureLLMProvider` (`fixture_replay_offline`) por ausencia de chave de API no ambiente local. Execucoes ao vivo (`--mode live`) devem registrar multiplas repeticoes para avaliar estabilidade estocastica.
-
-### 7.2 Uso de IA no desenvolvimento
-Este repositorio (codigo Python, base sintetica de 12 casos, protocolo didatico, fixtures offline, testes automatizados e rascunhos da documentacao e deste relatorio) foi desenvolvido com assistencia do agente de engenharia Antigravity seguindo o fluxo Flagrare (plano ATDD, implementacao test-first, testes unitarios/integracao/E2E/smoke, auditoria de seguranca e verificacao de consistencia).
-
-### 7.3 Limitacoes observadas e alucinacoes tratadas
-- **Alucinacao de referencia simulada e capturada (`CASE-12`):** a fixture inclui deliberadamente `SEC-9.9`, que o verificador removeu e penalizou automaticamente.
-- **Erro correlacionado no ensemble (`CASE-05`):** compartilhar o mesmo motor simbolico entre dois agentes amplificou a abstencao em telemetria parcial.
-- **Validade externa:** casos sinteticos e CPTs didaticas nao permitem extrapolar acuracia para incidentes reais de producao.
-- **Revisao humana ainda nao concluida:** nao houve revisao humana final por Dante Costa ate a geracao deste PDF.
-
-### 7.4 Checklist de revisao humana para Dante Costa antes da entrega
-- [ ] Conferir se o dominio de triagem de incidentes de TI e o protocolo `PROTO-IT-TRIAGE v1.0.0` atendem as expectativas do professor.
-- [ ] (Opcional recomendado) Configurar uma chave em `.env`, executar `experiment --mode live` com 3 repeticoes e comparar com os resultados `fixture_replay_offline`.
-- [ ] Revisar a redacao deste relatorio PDF (paginas, legibilidade e declaracao de uso de IA) e assinar/ajustar o texto em primeira pessoa onde desejar.
-- [ ] Ensaiar o roteiro de 10 minutos (`docs/demo/roteiro-demo-10min.md`) cronometrando a execucao no terminal.
-
----
-
-## 8. Matriz de rastreabilidade e referencias
-
-| Requisito da especificacao | Codigo / Artefato | Teste automatizado | Evidencia |
+| Paradigma | Contribuição única | Caso ilustrativo | Ponto cego observado |
 |---|---|---|---|
-| 4 agentes distintos com contratos claros | `src/ia_quatro_paradigmas/agents/*.py`, `domain.py` | `tests/test_agents_and_coordinator.py` | 15/15 testes passando |
-| Rede Bayesiana real (DAG, CPTs, marginalizacao) | `src/ia_quatro_paradigmas/bayes/network.py` | `test_bayesian_network_is_valid_dag_and_marginalizes_missing_values` | Posterior exato em `CASE-04`, `05`, `06` |
-| Motor de regras + Neuro-Simbolico real (acrescimo/veto) | `rules/engine.py`, `agents/neurosymbolic_agent.py` | `test_neurosymbolic_agent_adds_grounded_inference_vetoes_contradiction_and_rejects_hallucinated_quote` | Acrescimo em `CASE-06`; veto em `CASE-09` |
-| LLM com protocolo, verificacao e defesa contra injecao | `llm/provider.py`, `llm/verifier.py`, `agents/llm_agent.py` | `test_llm_agent_detects_prompt_injection_strips_fake_sections_and_handles_timeout` | `CASE-11` isolado; `SEC-9.9` removida em `CASE-12` |
-| Base >=10 casos + isolamento de gabarito + >=2 conflitos | `data/cases.json`, `dataset.py`, `coordinator.py` | `tests/test_domain_and_dataset.py`, `test_coordinator_preserves_individual_votes_and_proves_at_least_two_real_conflicts` | 12 casos; 4 conflitos reais provados |
-| Ablacao leave-one-out e CLI ponta a ponta | `experiments.py`, `cli.py` | `tests/test_experiments_and_cli.py`, `tests/test_smoke_cli.py` | `results/offline_fixture/experiment_summary.md` |
-| Relatorio <=10 paginas + Demo 10 min + README | `docs/report/relatorio.pdf`, `docs/demo/roteiro-demo-10min.md`, `README.md` | Verificacao de paginas via `pdfinfo` | PDF verificado <=10 paginas |
+| **Regras** | Determinismo sob critérios explícitos e trilha de regras disparadas e bloqueadas | `CASE-08`: impõe `SEC-2.3` (`SEV2`) mesmo com métricas operacionais normais | Lê só o painel estruturado; abstém no `CASE-06` (`R99`) e falha em contradições narrativas (`CASE-09`, `45/60`) |
+| **Rede Bayesiana** | Marginalização exata de ausentes e posterior explícito sobre 576 configurações com 8ª aresta de dependência | `CASE-04`: reflete alta incerteza sem imputar campos ausentes como falsos | CPTs sintéticas modelam severidade probabilística, não precedência normativa nem texto (`33/60`) |
+| **LLM** | Leitura direta de narrativas, detecção de contradições e justificativa ancorada em seções | `CASE-06` e `CASE-09`: empatou com o conjunto completo (`60/60`) | Raciocínio opaco sem garantias formais; verificador checa formato e seção existente, não validade lógica |
+| **Neuro-simbólico** | Ponte verificável entre extração textual (citações + `status` tipado) e inferência simbólica | `CASE-06` (`R02`+`R10`) e `NEW-AI-05..07`; única remoção que reduziu o conjunto (`60/60` → `48/60`) | Sensível à fronteira de extração (5 citações do `title` barradas) e ao limite semântico da checagem literal |
 
-### Referencias primarias
-1. Nelson, A., Rekhi, S., Scarfone, K., & Souppaya, M. (2025). *Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile* (NIST Special Publication 800-61 Rev. 3). National Institute of Standards and Technology. DOI: `10.6028/NIST.SP.800-61r3`. URL: `https://csrc.nist.gov/pubs/sp/800/61/r3/final`.
-2. Stribblehill, A. (2016). Chapter 14: Managing Incidents. In B. Beyer, C. Jones, J. Petoff, & N. R. Murphy (Eds.), *Site Reliability Engineering: How Google Runs Production Systems*. O'Reilly Media / Google. URL: `https://sre.google/sre-book/managing-incidents/`.
+A complementaridade entre LLM e neuro-simbólico aparece de forma simétrica dentro de uma mesma coorte histórica (`revised_v2_claude`, `policy v2`): na rep 3 de desenvolvimento (`CASE-06`), o LLM isolado absteve (`0,70`) enquanto o neuro-simbólico extraiu a exfiltração e classificou `SEV1` (`0,96`); já na rep 1 dos adicionais (`NEW-AI-06`), o LLM acertou (`24/24`) enquanto o neuro-simbólico falhou na interface pré-v3 (`value="desconhecido"`), levando o conjunto a `23/24`. Na bateria atual em Codex, o empate em `60/60` confirma que o ganho comprovado da arquitetura cooperativa está na **auditabilidade simbólica, preservação de divergências e políticas verificáveis de segurança e esclarecimento**, não em garantia de maior acurácia sobre o LLM isolado.
+
+## 7. Uso de LLM, limitações observadas e reprodução
+
+**No sistema:** a bateria ampla usou Codex CLI (`gpt-6-astra` solicitado, `observed_model=null` em 120 chamadas); o estudo focado usou Claude Code com wrapper fixando `claude-opus-5-5` (observado em 36 chamadas; `--mode claude` genérico usa o modelo padrão da CLI local). Ambos rodaram em pasta temporária vazia, sem ferramentas/MCP e sem acesso ao gabarito. Regras e Bayes executam localmente em Python (biblioteca padrão). Custos em USD não foram coletados.
+
+**No desenvolvimento e autoria:** ferramentas de IA (Antigravity/Gemini 4 Neon, Claude Opus 5.5 e Codex) auxiliaram na implementação de código, casos sintéticos, regras, testes, redação e checagens técnicas. A suíte atual passa em Ruff, mypy (21 arquivos) e **55 testes (71 subtestes)**. O autor revisou os entregáveis, a redação e os resultados finais; a gravação do vídeo de 10 minutos sobre os slides (`docs/demo/apresentacao.pptx` e `roteiro-demo-10min.md`) é a etapa final de apresentação.
+
+**Limitações observadas e como foram tratadas:**
+- *Ambiguidade valor vs. incerteza (v2):* a falha real em `NEW-AI-06` (`value="desconhecido"`) originou o contrato tipado v3 (`asserted`/`unknown`/`contested`), aprovado em 18/18 no estudo focado.
+- *Citações literais do título barradas:* 5 extrações na bateria ampla atual citaram `title` em vez de `narrative`/`telemetry_notes`; os rastros foram preservados sem adaptar a lista permitida após ver os resultados.
+- *Presença literal sem suporte semântico:* no `CASE-09` (foco atual, rep 1), o extrator marcou `error_rate_high` como `contested` citando *"Probe sintetico interno retorna 200 OK; relato externo contradiz."* A frase existe na entrada, mas não menciona taxa de erro; o verificador literal a aceitou, demonstrando que citação literal comprova presença textual, não validade semântica.
+- *Defeitos de fronteira corrigidos em revisão:* testes de regressão passaram a cobrir overflow de confiança (`10**400`), preservação da variável observada na Rede Bayesiana, veto cruzado de `R10` sob premissa contestada, proibição de autocorroboração `SEV1` por Bayes, preservação de confiança baixa (`<= 0,25`) ao remover seção inválida, e saída parcial explícita com código de erro `3` sob falha de provedor neural.
+- *Limites estruturais mantidos:* os 24 casos são sintéticos e inspecionados; pesos, fator de citação e CPTs são didáticos; `seed`/`temperature` não são fixados; a remoção de seção inexistente no LLM (`0` ocorrências ao vivo) só foi exercitada via fixtures e testes unitários.
+
+## 8. Referências
+
+**Fundamentos dos paradigmas de IA:**
+1. Russell, S.; Norvig, P. (2020). *Artificial Intelligence: A Modern Approach* (4th ed.). Pearson. (Cap. 7–9 para sistemas baseados em regras e encadeamento para frente; Cap. 12–13 para Redes Bayesianas e inferência probabilística exata.)
+2. Pearl, J. (1988). *Probabilistic Reasoning in Intelligent Systems: Networks of Plausible Inference*. Morgan Kaufmann. (Representação em grafos acíclicos dirigidos, independência condicional e marginalização.)
+3. Garcez, A. d’Avila; Lamb, L. C. (2023). *Neurosymbolic AI: The 3rd Wave*. *Artificial Intelligence Review*, 56, 12387–12406. DOI: 10.1007/s10462-023-10448-w.
+
+**Fontes que inspiraram o domínio sintético de triagem de incidentes:**
+4. Nelson, A.; Rekhi, S.; Souppaya, M.; Scarfone, K. (2025). *Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile*. NIST SP 800-61 Rev. 3. [Documento oficial](https://csrc.nist.gov/pubs/sp/800/61/r3/final). DOI: 10.6028/NIST.SP.800-61r3.
+5. Stribblehill, A. (2016). *Managing Incidents*. Capítulo 14 de *Site Reliability Engineering*, Google/O’Reilly. [Texto oficial](https://sre.google/sre-book/managing-incidents/).
+
+*Nota:* as fontes 4 e 5 inspiraram o domínio; limiares, prioridades e seções `SEC-1.1` a `SEC-4.2` são convenções sintéticas versionadas localmente.
+
+## Apêndice: Reprodutibilidade e registro histórico
+
+| Artefato / Coorte | Ambiente e evidência preservada |
+|---|---|
+| **Base avaliada (28/11)** | Código, dados e protocolo congelados no momento das rodadas (hash combinado `4f9413ea...`), Python 3.11.17 |
+| **Bateria ampla atual (28/11)** | Codex CLI `0.157.0` (`gpt-6-astra` solicitado, `observed=null`), `results/recording_readiness_codex_2026-11-28/summary.json` (60/60) |
+| **Estudo focado atual (28/11)** | Claude Code `2.1.285` (wrapper `claude-opus-5-5`), `results/recording_readiness_contract_claude_2026-11-28/summary.json` (18/18) |
+| **Versões históricas anteriores** | Em execuções anteriores (v1, v2 e revisão de 23/11, removidas do repositório final para manter a entrega enxuta), a falha real em `NEW-AI-06` na v2 (`policy v2`, 23/24 nos casos adicionais) motivou o contrato tipado v3; um replay determinístico da revisão de 23/11 no código de 28/11 teve 0 mudanças de decisão |
+| **Reprodução offline** | `PYTHONPATH=src python3 -m ia_quatro_paradigmas triage --case CASE-06 --mode fixture --spec-version v2` (detalhes no `README.md`) |

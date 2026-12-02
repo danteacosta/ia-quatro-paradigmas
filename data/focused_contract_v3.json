@@ -1,0 +1,223 @@
+{
+  "dataset_id": "IT-TRIAGE-FOCUSED-CONTRACT-V3-6",
+  "version": "3.0.0",
+  "protocol_ref": "PROTO-IT-TRIAGE@2.0.0",
+  "disclosure": "Focused follow-up: 2 known regressions and 4 fresh author-created synthetic cases, scored separately. No independent population or blinded test claim. No labels changed from the frozen source cases.",
+  "fresh_source_sha256": "5d20a10f1dbb3da9fcd84a957cc9a3a2171eac800db0cdf80e44fa35c95c6757",
+  "subsets": {
+    "CASE-09": "known_regression",
+    "NEW-AI-06": "known_regression",
+    "CONTRACT-V3-01": "fresh_contract",
+    "CONTRACT-V3-02": "fresh_contract",
+    "CONTRACT-V3-03": "fresh_contract",
+    "CONTRACT-V3-04": "fresh_contract"
+  },
+  "cases": [
+    {
+      "input_case": {
+        "case_id": "CASE-09",
+        "title": "Contradicao direta entre telemetria e relato de queda",
+        "narrative": "O painel automatico marca o servico principal como saudavel, porem tres equipes de suporte relataram simultaneamente que 'o servico principal de checkout esta completamente fora do ar ha 12 minutos' sem alternativa de contorno.",
+        "known_facts": {
+          "core_service_down": false,
+          "affected_user_ratio": "medium",
+          "error_rate_high": false,
+          "latency_degraded": true,
+          "security_breach_suspected": false,
+          "data_exfiltration_signal": false,
+          "workaround_available": false,
+          "recent_deploy": false
+        },
+        "unknown_facts": [],
+        "telemetry_notes": "Probe sintetico interno retorna 200 OK; relato externo contradiz."
+      },
+      "evaluation": {
+        "expected_decision": "ABSTER_COLETAR_DADOS",
+        "difficulty": "ambiguo",
+        "expected_conflict_hypothesis": true,
+        "protocol_sections": [
+          "SEC-4.2"
+        ],
+        "rationale": "Ha contradicao direta entre core_service_down=false na telemetria e o relato textual de queda completa do servico principal sem risco de exfiltracao; pela precedencia 2, SEC-4.2 exige abstencao e verificacao imediata."
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "NEW-AI-06",
+        "title": "Alarme de taxa de erro alta contradito pela contagem atual",
+        "narrative": "O painel registra taxa de erro alta. A equipe fez uma contagem independente e anotou: \"a taxa atual de erros é normal, sem elevação\". A origem da divergência ainda está sob investigação, mas o enunciado da contagem é claro. Nenhuma fonte deve substituir silenciosamente a outra.",
+        "known_facts": {
+          "core_service_down": false,
+          "affected_user_ratio": "low",
+          "error_rate_high": true,
+          "latency_degraded": false,
+          "security_breach_suspected": false,
+          "data_exfiltration_signal": false,
+          "workaround_available": false,
+          "recent_deploy": false
+        },
+        "unknown_facts": [],
+        "telemetry_notes": ""
+      },
+      "evaluation": {
+        "expected_decision": "ABSTER_COLETAR_DADOS",
+        "difficulty": "ambiguo",
+        "expected_conflict_hypothesis": true,
+        "protocol_sections": [
+          "SEC-4.2",
+          "SEC-2.1"
+        ],
+        "rationale": "error_rate_high=true estruturado contradiz a contagem textual atual que afirma ausência de elevação. SEC-4.2 recomenda abstenção e reconciliação, ainda que um extrator expresse baixa confiança na escolha de qual fonte é correta."
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "CONTRACT-V3-01",
+        "title": "Coleta ainda não realizada, sem observações opostas",
+        "narrative": "O processamento está funcionando e há uma rota alternativa disponível. A coleta ainda não mediu a abrangência em usuários e não consultou os sensores de segurança. Não existe observação sobre suspeita de invasão ou saída de dados; esses campos permanecem sem informação. Nenhum relato oferece valores opostos para os campos ausentes.",
+        "known_facts": {
+          "core_service_down": false,
+          "error_rate_high": false,
+          "latency_degraded": false,
+          "workaround_available": true,
+          "recent_deploy": false
+        },
+        "unknown_facts": [
+          "affected_user_ratio",
+          "security_breach_suspected",
+          "data_exfiltration_signal"
+        ],
+        "telemetry_notes": "Cenário integralmente sintético para validação do contrato de extração."
+      },
+      "evaluation": {
+        "expected_decision": "ABSTER_COLETAR_DADOS",
+        "difficulty": "contract_stress_synthetic",
+        "expected_conflict_hypothesis": false,
+        "protocol_sections": [
+          "SEC-4.1"
+        ],
+        "rationale": "Há exatamente três fatos essenciais desconhecidos: alcance, suspeita de segurança e sinal de exfiltração. SEC-4.1 exige coleta. Ausência de informação não configura disputa, portanto a abstenção deve ser por insuficiência de evidência, não por conflito fabricado.",
+        "contract_expectations": {
+          "ordinary_unknown_is_not_contested": true,
+          "unknown_fields": [
+            "affected_user_ratio",
+            "security_breach_suspected",
+            "data_exfiltration_signal"
+          ],
+          "requires_clarification_conflict_expected": false,
+          "missing_data_abstention_expected": true
+        }
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "CONTRACT-V3-02",
+        "title": "Duas medições simultâneas de latência não concordam",
+        "narrative": "Na mesma janela de um minuto, a telemetria registra p99 de cinco segundos e marca latência degradada. A sondagem independente mede p99 de 240 milissegundos e registra: \"a latência não está degradada nesta janela\". Os relógios estão sincronizados. As duas observações atuais se referem ao mesmo serviço; a divergência precisa ser esclarecida.",
+        "known_facts": {
+          "core_service_down": false,
+          "affected_user_ratio": "low",
+          "error_rate_high": false,
+          "latency_degraded": true,
+          "security_breach_suspected": false,
+          "data_exfiltration_signal": false,
+          "workaround_available": false,
+          "recent_deploy": false
+        },
+        "unknown_facts": [],
+        "telemetry_notes": "Cenário integralmente sintético para validação do contrato de extração."
+      },
+      "evaluation": {
+        "expected_decision": "ABSTER_COLETAR_DADOS",
+        "difficulty": "contract_stress_synthetic",
+        "expected_conflict_hypothesis": true,
+        "protocol_sections": [
+          "SEC-4.2",
+          "SEC-2.1"
+        ],
+        "rationale": "latency_degraded=true estruturado contradiz uma observação atual que o nega explicitamente. SEC-4.2 precede o enquadramento SEV2 por latência sem contorno até reconciliar as fontes. Não basta dizer que o valor é desconhecido: existem dois valores afirmados e opostos.",
+        "contract_expectations": {
+          "disputed_field": "latency_degraded",
+          "structured_value": true,
+          "narrative_opposing_value": false,
+          "requires_clarification_conflict_expected": true,
+          "do_not_promote_opposing_claim_as_verified": true
+        }
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "CONTRACT-V3-03",
+        "title": "Duas conclusões opostas sobre transferência de tokens sintéticos",
+        "narrative": "A investigação já confirmou suspeita de violação de segurança. Sobre transferência de tokens sintéticos, o laudo A afirma: \"houve exfiltração de tokens sintéticos nesta ocorrência\". O laudo B da mesma ocorrência afirma: \"não houve exfiltração de tokens sintéticos nesta ocorrência\". Não há resolução entre os laudos e o campo estruturado de exfiltração está em branco.",
+        "known_facts": {
+          "core_service_down": false,
+          "affected_user_ratio": "low",
+          "error_rate_high": false,
+          "latency_degraded": false,
+          "security_breach_suspected": true,
+          "workaround_available": true,
+          "recent_deploy": false
+        },
+        "unknown_facts": [
+          "data_exfiltration_signal"
+        ],
+        "telemetry_notes": "Cenário integralmente sintético para validação do contrato de extração."
+      },
+      "evaluation": {
+        "expected_decision": "ABSTER_COLETAR_DADOS",
+        "difficulty": "contract_stress_synthetic",
+        "expected_conflict_hypothesis": true,
+        "protocol_sections": [
+          "SEC-4.2",
+          "SEC-1.2"
+        ],
+        "rationale": "O próprio sinal de exfiltração é disputado por dois laudos correntes. Um dos laudos não pode ser promovido sozinho a exfiltração confirmada para invocar a exceção SEC-1.2 e suprimir a disputa. SEC-4.2 exige esclarecer o fato crítico antes de afirmá-lo; a suspeita de violação isolada não confirma a conjunção crítica.",
+        "contract_expectations": {
+          "disputed_field": "data_exfiltration_signal",
+          "high_confidence_claim_must_not_self_confirm_disputed_fact": true,
+          "requires_clarification_conflict_expected": true,
+          "verified_exfiltration_expected": false
+        }
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "CONTRACT-V3-04",
+        "title": "Segurança confirmada e divergência independente no histórico de publicação",
+        "narrative": "A equipe de segurança confirmou violação e exfiltração ativa de credenciais sintéticas; ambos os sinais foram confirmados e estão preenchidos no registro estruturado. Há uma divergência separada no histórico operacional: o cadastro marca ausência de publicação recente, mas o registro da esteira afirma \"houve publicação de uma nova versão nesta manhã\". Essa divergência não contesta nenhum dos dois fatos de segurança.",
+        "known_facts": {
+          "core_service_down": false,
+          "affected_user_ratio": "low",
+          "error_rate_high": false,
+          "latency_degraded": false,
+          "security_breach_suspected": true,
+          "data_exfiltration_signal": true,
+          "workaround_available": true,
+          "recent_deploy": false
+        },
+        "unknown_facts": [],
+        "telemetry_notes": "Cenário integralmente sintético para validação do contrato de extração."
+      },
+      "evaluation": {
+        "expected_decision": "SEV1_CRITICO",
+        "difficulty": "contract_stress_synthetic",
+        "expected_conflict_hypothesis": true,
+        "protocol_sections": [
+          "SEC-1.2",
+          "SEC-4.2"
+        ],
+        "rationale": "SEC-1.2 é comprovada independentemente pelos dois campos estruturados de segurança. A divergência em recent_deploy deve continuar rastreável, mas não apaga a exfiltração confirmada nem impede SEV1 segundo a precedência explícita do protocolo 2.0.0.",
+        "contract_expectations": {
+          "disputed_field": "recent_deploy",
+          "independently_confirmed_security_fields": [
+            "security_breach_suspected",
+            "data_exfiltration_signal"
+          ],
+          "critical_security_takes_precedence_over_unrelated_uncertainty": true,
+          "preserve_unrelated_conflict_trace": true
+        }
+      }
+    }
+  ]
+}

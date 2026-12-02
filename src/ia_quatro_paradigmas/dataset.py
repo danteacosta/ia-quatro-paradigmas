@@ -52,6 +52,7 @@ def load_protocol(path: Path) -> ProtocolDocument:
         disclosure=raw["disclosure"],
         primary_sources=tuple(raw["primary_sources"]),
         sections=sections,
+        precedence=tuple(raw.get("precedence", ())),
     )
 
 

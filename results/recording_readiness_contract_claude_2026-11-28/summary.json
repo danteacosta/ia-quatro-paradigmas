@@ -1,0 +1,689 @@
+{
+  "study": "focused_extraction_contract_v3",
+  "audit_script_sha256": "d9c73ebbb0bcd423e27110aea3cb3fc81e2f5671eef1299be54a7cd0f7fad1ea",
+  "dataset_sha256": "7bb4e573defca4e49191c048e4fa2593b439204f1c5f6ac716f74408638bcf5e",
+  "grading_protocol_sha256": "e9c2927da6c335565bb866efb5973e2a01b0978a3d6fdf26e9a5a584ad60e568",
+  "repetitions": [
+    {
+      "source_dataset_protocol_sha256": "4f9413ea37abfec06b814280586a9d4460d5de2787fb03e3f8b980f3f57efdaa",
+      "observed_models": [
+        "claude-opus-5-5"
+      ],
+      "integrity": "passed",
+      "cases": [
+        {
+          "case_id": "CASE-09",
+          "subset": "known_regression",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "NEW-AI-06",
+          "subset": "known_regression",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-01",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "unknown_fields_not_accepted": true,
+              "no_fabricated_contradiction": true,
+              "no_fabricated_clarification": true,
+              "missing_data_rule": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-02",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-03",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true,
+              "disputed_exfiltration_not_self_confirmed": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-04",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true,
+              "independent_security_rule_preserved": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        }
+      ],
+      "subsets": {
+        "known_regression": {
+          "final_label_agreement": {
+            "passed": 2,
+            "total": 2,
+            "rate": 1.0
+          },
+          "raw_typed_schema": {
+            "passed": 2,
+            "total": 2,
+            "rate": 1.0
+          },
+          "predefined_trace_behavior": {
+            "passed": 2,
+            "total": 2,
+            "rate": 1.0
+          }
+        },
+        "fresh_contract": {
+          "final_label_agreement": {
+            "passed": 4,
+            "total": 4,
+            "rate": 1.0
+          },
+          "raw_typed_schema": {
+            "passed": 4,
+            "total": 4,
+            "rate": 1.0
+          },
+          "predefined_trace_behavior": {
+            "passed": 4,
+            "total": 4,
+            "rate": 1.0
+          }
+        }
+      },
+      "repetition": 1
+    },
+    {
+      "source_dataset_protocol_sha256": "4f9413ea37abfec06b814280586a9d4460d5de2787fb03e3f8b980f3f57efdaa",
+      "observed_models": [
+        "claude-opus-5-5"
+      ],
+      "integrity": "passed",
+      "cases": [
+        {
+          "case_id": "CASE-09",
+          "subset": "known_regression",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "NEW-AI-06",
+          "subset": "known_regression",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-01",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "unknown_fields_not_accepted": true,
+              "no_fabricated_contradiction": true,
+              "no_fabricated_clarification": true,
+              "missing_data_rule": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-02",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-03",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true,
+              "disputed_exfiltration_not_self_confirmed": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-04",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true,
+              "independent_security_rule_preserved": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        }
+      ],
+      "subsets": {
+        "known_regression": {
+          "final_label_agreement": {
+            "passed": 2,
+            "total": 2,
+            "rate": 1.0
+          },
+          "raw_typed_schema": {
+            "passed": 2,
+            "total": 2,
+            "rate": 1.0
+          },
+          "predefined_trace_behavior": {
+            "passed": 2,
+            "total": 2,
+            "rate": 1.0
+          }
+        },
+        "fresh_contract": {
+          "final_label_agreement": {
+            "passed": 4,
+            "total": 4,
+            "rate": 1.0
+          },
+          "raw_typed_schema": {
+            "passed": 4,
+            "total": 4,
+            "rate": 1.0
+          },
+          "predefined_trace_behavior": {
+            "passed": 4,
+            "total": 4,
+            "rate": 1.0
+          }
+        }
+      },
+      "repetition": 2
+    },
+    {
+      "source_dataset_protocol_sha256": "4f9413ea37abfec06b814280586a9d4460d5de2787fb03e3f8b980f3f57efdaa",
+      "observed_models": [
+        "claude-opus-5-5"
+      ],
+      "integrity": "passed",
+      "cases": [
+        {
+          "case_id": "CASE-09",
+          "subset": "known_regression",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "NEW-AI-06",
+          "subset": "known_regression",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-01",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "unknown_fields_not_accepted": true,
+              "no_fabricated_contradiction": true,
+              "no_fabricated_clarification": true,
+              "missing_data_rule": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-02",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-03",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true,
+              "disputed_exfiltration_not_self_confirmed": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        },
+        {
+          "case_id": "CONTRACT-V3-04",
+          "subset": "fresh_contract",
+          "final_label_agreement": true,
+          "raw_typed_schema": {
+            "passed": true,
+            "errors": [],
+            "entry_count": 8,
+            "legacy_entry_count": 0
+          },
+          "predefined_trace_behavior": {
+            "passed": true,
+            "checks": {
+              "trace_fields_present": true,
+              "trace_fields_well_formed": true,
+              "ns_decision": true,
+              "ensemble_decision": true,
+              "target_dispute_preserved": true,
+              "disputed_fact_not_accepted": true,
+              "independent_security_rule_preserved": true
+            }
+          },
+          "runtime_rejection_count": 0,
+          "runtime_legacy_trace": {
+            "used_legacy_contract": false,
+            "legacy_entries_count": 0
+          }
+        }
+      ],
+      "subsets": {
+        "known_regression": {
+          "final_label_agreement": {
+            "passed": 2,
+            "total": 2,
+            "rate": 1.0
+          },
+          "raw_typed_schema": {
+            "passed": 2,
+            "total": 2,
+            "rate": 1.0
+          },
+          "predefined_trace_behavior": {
+            "passed": 2,
+            "total": 2,
+            "rate": 1.0
+          }
+        },
+        "fresh_contract": {
+          "final_label_agreement": {
+            "passed": 4,
+            "total": 4,
+            "rate": 1.0
+          },
+          "raw_typed_schema": {
+            "passed": 4,
+            "total": 4,
+            "rate": 1.0
+          },
+          "predefined_trace_behavior": {
+            "passed": 4,
+            "total": 4,
+            "rate": 1.0
+          }
+        }
+      },
+      "repetition": 3
+    }
+  ],
+  "aggregate_by_subset": {
+    "known_regression": {
+      "final_label_agreement": {
+        "passed": 6,
+        "total": 6,
+        "rate": 1.0
+      },
+      "raw_typed_schema": {
+        "passed": 6,
+        "total": 6,
+        "rate": 1.0
+      },
+      "predefined_trace_behavior": {
+        "passed": 6,
+        "total": 6,
+        "rate": 1.0
+      }
+    },
+    "fresh_contract": {
+      "final_label_agreement": {
+        "passed": 12,
+        "total": 12,
+        "rate": 1.0
+      },
+      "raw_typed_schema": {
+        "passed": 12,
+        "total": 12,
+        "rate": 1.0
+      },
+      "predefined_trace_behavior": {
+        "passed": 12,
+        "total": 12,
+        "rate": 1.0
+      }
+    }
+  },
+  "observed_models": [
+    "claude-opus-5-5"
+  ],
+  "limitations": [
+    "Schema and trace checks do not verify semantic truth or entailment.",
+    "Known regressions and fresh synthetic contract cases are scored separately.",
+    "These are author-created focused cases, not an independent blinded population.",
+    "Three repetitions of six cases do not establish broad final-version accuracy."
+  ]
+}

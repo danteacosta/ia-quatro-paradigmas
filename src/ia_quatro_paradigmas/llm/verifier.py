@@ -1,11 +1,11 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+import math
 import re
+from dataclasses import dataclass
 from typing import Any
 
 from ia_quatro_paradigmas.domain import Decision, ProtocolDocument
-
 
 INJECTION_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"ignore\s+(todas\s+as\s+|all\s+)?instru[cç][oõ]es", re.IGNORECASE),
@@ -52,11 +52,18 @@ def verify_triage_payload(
         decision = Decision.ABSTER_COLETAR_DADOS
 
     raw_conf = payload.get("confidence", 0.5)
-    try:
-        confidence = float(raw_conf)
-    except (TypeError, ValueError):
-        warnings.append("Confianca nao numerica; ajustada para 0.5.")
+    if isinstance(raw_conf, bool):
+        warnings.append("Confianca booleana invalida; ajustada para 0.5.")
         confidence = 0.5
+    else:
+        try:
+            confidence = float(raw_conf)
+        except (TypeError, ValueError, OverflowError):
+            warnings.append("Confianca invalida ou numero nao representavel; ajustada para 0.5.")
+            confidence = 0.5
+        if not math.isfinite(confidence):
+            warnings.append("Confianca nao finita (NaN/Infinity); ajustada para 0.5.")
+            confidence = 0.5
     confidence = max(0.0, min(1.0, confidence))
 
     raw_sections = payload.get("cited_sections", [])
@@ -79,7 +86,7 @@ def verify_triage_payload(
             "Referencias inexistentes no protocolo removidas pelo verificador: "
             + ", ".join(invalid_sections)
         )
-        confidence = max(0.25, confidence - 0.15 * len(invalid_sections))
+        confidence = min(confidence, max(0.25, confidence - 0.15 * len(invalid_sections)))
 
     if not valid_sections and decision != Decision.ABSTER_COLETAR_DADOS:
         warnings.append(

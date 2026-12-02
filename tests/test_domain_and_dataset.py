@@ -1,9 +1,8 @@
-from pathlib import Path
 import unittest
+from pathlib import Path
 
 from ia_quatro_paradigmas.dataset import load_evaluation_truth, load_protocol, load_runtime_cases
 from ia_quatro_paradigmas.domain import Decision
-
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 

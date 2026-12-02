@@ -15,7 +15,6 @@ from ia_quatro_paradigmas.domain import (
     ProtocolDocument,
 )
 
-
 STATE_TO_DECISION: dict[str, Decision] = {
     "SEV1": Decision.SEV1_CRITICO,
     "SEV2": Decision.SEV2_ALTO,

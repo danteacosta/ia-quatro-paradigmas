@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 import itertools
 import math
+from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
@@ -73,6 +73,8 @@ class BayesianNetwork:
         evidence: dict[str, str],
         query_var: str = "IncidentSeverity",
     ) -> dict[str, float]:
+        if query_var not in self.nodes:
+            raise ValueError(f"Variavel de consulta desconhecida: '{query_var}'")
         for var, val in evidence.items():
             if var not in self.nodes:
                 raise ValueError(f"Variavel de evidencia desconhecida: '{var}'")
@@ -84,6 +86,9 @@ class BayesianNetwork:
 
         unnormalized: dict[str, float] = {}
         for query_state in self.nodes[query_var].states:
+            if query_var in evidence and evidence[query_var] != query_state:
+                unnormalized[query_state] = 0.0
+                continue
             total = 0.0
             for hidden_vals in itertools.product(*hidden_domains):
                 assignment = dict(evidence)

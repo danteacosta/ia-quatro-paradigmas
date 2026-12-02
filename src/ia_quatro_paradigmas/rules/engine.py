@@ -1,10 +1,10 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 
 from ia_quatro_paradigmas.domain import Decision
-
 
 CRITICAL_FACTS: tuple[str, ...] = (
     "core_service_down",
@@ -183,6 +183,21 @@ def _build_decision_rules() -> tuple[DecisionRule, ...]:
             confidence=0.95,
         ),
         DecisionRule(
+            rule_id="R11B_DECIDE_ABSTAIN_UNCERTAIN_CONFLICT",
+            priority=25,
+            section_ref="SEC-4.2",
+            description=(
+                "Sinal incerto ou explicitamente contestado com citacao literal contra telemetria "
+                "solicita esclarecimento antes de classificar."
+            ),
+            required_facts=("has_clarification_signal",),
+            condition=lambda wm: wm.get("has_clarification_signal") is True
+            and wm.get("derived_critical_security") is not True
+            and wm.get("derived_major_outage") is not True,
+            decision=Decision.ABSTER_COLETAR_DADOS,
+            confidence=0.80,
+        ),
+        DecisionRule(
             rule_id="R13_DECIDE_ABSTAIN_MISSING_DATA",
             priority=30,
             section_ref="SEC-4.1",
@@ -245,10 +260,13 @@ class ForwardChainingRuleEngine:
         facts: dict[str, Any],
         *,
         has_factual_contradiction: bool = False,
+        has_clarification_signal: bool = False,
     ) -> RuleEngineResult:
         working_memory: dict[str, Any] = dict(facts)
         if has_factual_contradiction:
             working_memory["has_factual_contradiction"] = True
+        if has_clarification_signal:
+            working_memory["has_clarification_signal"] = True
 
         missing_critical = tuple(k for k in CRITICAL_FACTS if not _has_known(working_memory, k))
         working_memory["_missing_critical_count"] = len(missing_critical)
@@ -288,21 +306,21 @@ class ForwardChainingRuleEngine:
                 if missing:
                     blocked.append({"rule_id": rule.rule_id, "missing_facts": missing})
 
-        for rule in self._decision_rules:
-            if rule.condition(working_memory):
+        for decision_rule in self._decision_rules:
+            if decision_rule.condition(working_memory):
                 fired.append(
                     FiredRule(
-                        rule_id=rule.rule_id,
+                        rule_id=decision_rule.rule_id,
                         stratum="decision",
-                        section_ref=rule.section_ref,
-                        description=rule.description,
-                        effect=f"decision={rule.decision.value}",
+                        section_ref=decision_rule.section_ref,
+                        description=decision_rule.description,
+                        effect=f"decision={decision_rule.decision.value}",
                     )
                 )
                 return RuleEngineResult(
-                    decision=rule.decision,
-                    confidence=rule.confidence,
-                    abstained=rule.decision == Decision.ABSTER_COLETAR_DADOS,
+                    decision=decision_rule.decision,
+                    confidence=decision_rule.confidence,
+                    abstained=decision_rule.decision == Decision.ABSTER_COLETAR_DADOS,
                     derived_facts=derived,
                     fired_rules=tuple(fired),
                     blocked_rules=tuple(blocked),

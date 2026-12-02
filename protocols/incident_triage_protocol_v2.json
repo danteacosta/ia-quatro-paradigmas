@@ -1,0 +1,117 @@
+{
+  "protocol_id": "PROTO-IT-TRIAGE",
+  "version": "2.0.0",
+  "title": "Protocolo Didatico Sintetico de Triagem de Incidentes de TI (v2 com Precedencia Explicita)",
+  "is_synthetic": true,
+  "disclosure": "Protocolo sintetico criado exclusivamente para fins didaticos nesta disciplina de IA. Inspira-se nos principios do NIST SP 800-61 Rev. 3 (2025) e do Google SRE Book Cap. 14 (2016), mas os limiares numericos, secoes e ordem de precedencia sao invencoes didaticas e nao representam norma oficial de nenhuma organizacao real.",
+  "precedence": [
+    "1. SEC-1.2 (Exfiltracao ou comprometimento ativo de seguranca confirmado -> SEV1_CRITICO) tem precedencia absoluta, acima de contradicao verificada (SEC-4.2), sinal incerto e dados ausentes (SEC-4.1).",
+    "2. SEC-4.2 parte A (Contradicao factual VERIFICADA de alta confianca entre fontes -> ABSTER_COLETAR_DADOS) cede somente a SEC-1.2 e precede SEC-1.1, SEC-4.1 e SEV2/SEV3.",
+    "3. SEC-1.1 (Queda critica confirmada de servico core de forma independente, sem que a propria queda esteja contestada -> SEV1_CRITICO) precede sinais incertos em outros fatos (SEC-4.2 parte B) e dados ausentes (SEC-4.1).",
+    "4. SEC-4.2 parte B (Sinal INCERTO ou explicitamente CONTESTADO com citacao literal contra telemetria -> ABSTER_COLETAR_DADOS) precede SEC-4.1 e SEV2/SEV3, mas cede a SEC-1.2 ou SEC-1.1 confirmado independentemente.",
+    "5. SEC-4.1 (3 ou mais fatos criticos desconhecidos sem gatilho SEV1 comprovado -> ABSTER_COLETAR_DADOS) precede classificacoes SEV2 e SEV3.",
+    "6. Na ausencia dos gatilhos acima, aplicam-se por ordem: SEC-2.3 (suspeita de seguranca -> SEV2_ALTO), SEC-2.2 (erro alto em alcance alto -> SEV2_ALTO), SEC-2.1 (degradacao sem contorno confirmado -> SEV2_ALTO) e SEC-3.1 (incidente localizado/mitigado -> SEV3_MODERADO)."
+  ],
+  "primary_sources": [
+    {
+      "id": "NIST-SP-800-61r3",
+      "title": "Incident Response Recommendations and Considerations for Cybersecurity Risk Management: A CSF 2.0 Community Profile",
+      "authors": "Alexander Nelson, Sanjay Rekhi, Karen Scarfone, Murugiah Souppaya (NIST)",
+      "year": "2025",
+      "url": "https://csrc.nist.gov/pubs/sp/800/61/r3/final",
+      "doi": "10.6028/NIST.SP.800-61r3"
+    },
+    {
+      "id": "GOOGLE-SRE-CH14",
+      "title": "Site Reliability Engineering, Chapter 14: Managing Incidents",
+      "authors": "Andrew Stribblehill (ed. Betsy Beyer et al., Google / O'Reilly)",
+      "year": "2016",
+      "url": "https://sre.google/sre-book/managing-incidents/",
+      "doi": ""
+    }
+  ],
+  "sections": [
+    {
+      "section_id": "SEC-1.1",
+      "title": "SEV1 por Indisponibilidade de Servico Critico",
+      "summary": "Classificar como SEV1_CRITICO quando um servico critico (core) esta fora do ar afetando parcela alta de usuarios ou sem contorno imediato, sem contradicao sobre a propria queda.",
+      "criteria": [
+        "core_service_down == true e affected_user_ratio == high",
+        "ou core_service_down == true e workaround_available == false"
+      ],
+      "source_inspiration": "GOOGLE-SRE-CH14 (impacto severo ao usuario em funcao central)"
+    },
+    {
+      "section_id": "SEC-1.2",
+      "title": "SEV1 por Exfiltracao ou Comprometimento Ativo de Seguranca",
+      "summary": "Classificar como SEV1_CRITICO quando ha suspeita de violacao de seguranca combinada com sinal confirmado de exfiltracao de dados ou credenciais.",
+      "criteria": [
+        "security_breach_suspected == true e data_exfiltration_signal == true",
+        "precedencia maxima: exige contencao imediata mesmo que metricas de disponibilidade estejam normais ou contestadas"
+      ],
+      "source_inspiration": "NIST-SP-800-61r3 (contencao prioritaria de risco cibernetico ativo)"
+    },
+    {
+      "section_id": "SEC-2.1",
+      "title": "SEV2 por Degradacao Relevante Sem Contorno",
+      "summary": "Classificar como SEV2_ALTO quando o servico core permanece de pe, ha taxa de erro alta ou latencia degradada, workaround_available == false confirmado e nao ha gatilho de abstencao (SEC-4.1/SEC-4.2).",
+      "criteria": [
+        "core_service_down == false",
+        "error_rate_high == true ou latency_degraded == true",
+        "workaround_available == false (confirmado, nao desconhecido)"
+      ],
+      "source_inspiration": "GOOGLE-SRE-CH14 (degradacao relevante sem contorno facil)"
+    },
+    {
+      "section_id": "SEC-2.2",
+      "title": "SEV2 por Impacto Amplo com Contorno Parcial",
+      "summary": "Classificar como SEV2_ALTO quando a taxa de erro esta alta e o alcance e alto, mesmo existindo contorno temporario, pois a exposicao operacional exige resposta ativa.",
+      "criteria": [
+        "core_service_down == false",
+        "affected_user_ratio == high e error_rate_high == true"
+      ],
+      "source_inspiration": "GOOGLE-SRE-CH14 (severidade guiada por impacto ao usuario)"
+    },
+    {
+      "section_id": "SEC-2.3",
+      "title": "SEV2 por Suspeita de Seguranca Sem Exfiltracao Confirmada",
+      "summary": "Classificar como SEV2_ALTO quando ha suspeita de incidente de seguranca sem sinal confirmado de exfiltracao, acionando investigacao prioritaria.",
+      "criteria": [
+        "security_breach_suspected == true e data_exfiltration_signal != true"
+      ],
+      "source_inspiration": "NIST-SP-800-61r3 (deteccao e analise prioritaria de anomalia de seguranca)"
+    },
+    {
+      "section_id": "SEC-3.1",
+      "title": "SEV3 por Incidente Localizado ou Mitigado por Contorno",
+      "summary": "Classificar como SEV3_MODERADO quando o servico core opera normalmente, nao ha suspeita de seguranca, o alcance e baixo ou medio e existe contorno documentado.",
+      "criteria": [
+        "core_service_down == false",
+        "security_breach_suspected == false",
+        "workaround_available == true",
+        "affected_user_ratio em {low, medium}"
+      ],
+      "source_inspiration": "GOOGLE-SRE-CH14 (impacto menor ou contorno transparente)"
+    },
+    {
+      "section_id": "SEC-4.1",
+      "title": "Abstencao por Evidencia Insuficiente",
+      "summary": "Recomendar ABSTER_COLETAR_DADOS quando faltam 3 ou mais fatos criticos sem gatilho SEV1 comprovado (precede SEV2 e SEV3).",
+      "criteria": [
+        "3 ou mais fatos essenciais desconhecidos sem gatilho SEV1 comprovado",
+        "indicar explicitamente quais evidencias devem ser coletadas"
+      ],
+      "source_inspiration": "Principio de triagem segura com incerteza explicita (didatico)"
+    },
+    {
+      "section_id": "SEC-4.2",
+      "title": "Abstencao por Contradicao ou Conflito Incerto entre Telemetria e Relato",
+      "summary": "Recomendar ABSTER_COLETAR_DADOS quando ha contradicao factual verificada (parte A, cedendo apenas a SEC-1.2) ou sinal incerto/contestado com citacao literal contra telemetria (parte B, cedendo a SEC-1.2 ou a SEC-1.1 confirmado de forma independente).",
+      "criteria": [
+        "parte A (contradicao verificada): divergencia factual de alta confianca; somente SEC-1.2 sobrepoe",
+        "parte B (sinal incerto/contestado): evidencia textual literal contestando telemetria ou fato critico; cede a SEC-1.2 ou SEC-1.1 confirmado independentemente"
+      ],
+      "source_inspiration": "GOOGLE-SRE-CH14 (fonte unica de verdade do estado do incidente)"
+    }
+  ]
+}

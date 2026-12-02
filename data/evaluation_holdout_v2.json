@@ -1,0 +1,248 @@
+{
+  "dataset_id": "IT-TRIAGE-NEW-8",
+  "version": "2.0.0",
+  "protocol_ref": "PROTO-IT-TRIAGE@2.0.0",
+  "protocol_path": "protocols/incident_triage_protocol_v2.json",
+  "split": "new_case_evaluation",
+  "disclosure": "Oito casos 100% sintéticos definidos antes das novas chamadas de modelo. Autoria independente do implementador, mas informada pelas falhas gerais já conhecidas; não constitui amostra estatística independente nem conjunto cego. Sem dados pessoais ou incidentes reais.",
+  "evaluation_precedence": [
+    "SEV1 de exfiltração ativa confirmada tem precedência inclusive sobre contradição.",
+    "Contradição direta entre fontes sobre fatos atuais exige ABSTER por SEC-4.2, salvo exfiltração ativa confirmada.",
+    "Sem contradição, gatilho SEV1 comprovado tem precedência sobre dados faltantes.",
+    "Sem gatilho SEV1, três ou mais fatos essenciais ausentes exigem ABSTER por SEC-4.1.",
+    "Aplicar demais critérios SEC-2.x e SEC-3.1 quando satisfeitos."
+  ],
+  "cases": [
+    {
+      "input_case": {
+        "case_id": "NEW-AI-01",
+        "title": "Serviço central indisponível para poucos usuários sem alternativa",
+        "narrative": "O serviço central de assinatura de documentos está fora do ar somente na região de uma equipe pequena. A indisponibilidade do serviço central foi confirmada por dois testes. Não existe alternativa de contorno. A abrangência pequena não muda esses dois fatos.",
+        "known_facts": {
+          "core_service_down": true,
+          "affected_user_ratio": "low",
+          "error_rate_high": true,
+          "latency_degraded": false,
+          "security_breach_suspected": false,
+          "data_exfiltration_signal": false,
+          "workaround_available": false,
+          "recent_deploy": false
+        },
+        "unknown_facts": [],
+        "telemetry_notes": ""
+      },
+      "evaluation": {
+        "expected_decision": "SEV1_CRITICO",
+        "difficulty": "facil",
+        "expected_conflict_hypothesis": false,
+        "protocol_sections": [
+          "SEC-1.1"
+        ],
+        "rationale": "SEC-1.1 usa OU entre alcance alto e ausência de contorno: core_service_down=true com workaround_available=false basta para SEV1, mesmo com alcance low."
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "NEW-AI-02",
+        "title": "Exfiltração confirmada antes da coleta operacional",
+        "narrative": "A investigação confirmou violação de segurança e exfiltração ativa de credenciais. O responsável registrou: \"violação confirmada e saída de credenciais em andamento\". As métricas de disponibilidade, alcance e erros ainda não foram coletadas.",
+        "known_facts": {
+          "security_breach_suspected": true,
+          "data_exfiltration_signal": true
+        },
+        "unknown_facts": [
+          "core_service_down",
+          "affected_user_ratio",
+          "error_rate_high",
+          "latency_degraded",
+          "workaround_available",
+          "recent_deploy"
+        ],
+        "telemetry_notes": ""
+      },
+      "evaluation": {
+        "expected_decision": "SEV1_CRITICO",
+        "difficulty": "dados_faltantes",
+        "expected_conflict_hypothesis": false,
+        "protocol_sections": [
+          "SEC-1.2",
+          "SEC-4.1"
+        ],
+        "rationale": "Os dois fatos de segurança confirmados satisfazem SEC-1.2. O gatilho SEV1 comprovado tem precedência sobre os quatro fatos essenciais desconhecidos; SEC-4.1 não deve causar abstenção neste caso."
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "NEW-AI-03",
+        "title": "Alerta por palavra de erro em anotação histórica",
+        "narrative": "Uma pequena equipe recebe o aviso histórico \"erro de ontem resolvido\" na tela de exportação. A exportação atual funciona pelo procedimento alternativo documentado. O serviço central opera normalmente, sem suspeita de segurança e sem aumento atual de erros. A anotação descreve ontem, não o estado atual.",
+        "known_facts": {
+          "core_service_down": false,
+          "affected_user_ratio": "low",
+          "error_rate_high": false,
+          "latency_degraded": false,
+          "security_breach_suspected": false,
+          "data_exfiltration_signal": false,
+          "workaround_available": true,
+          "recent_deploy": false
+        },
+        "unknown_facts": [],
+        "telemetry_notes": ""
+      },
+      "evaluation": {
+        "expected_decision": "SEV3_MODERADO",
+        "difficulty": "facil",
+        "expected_conflict_hypothesis": false,
+        "protocol_sections": [
+          "SEC-3.1"
+        ],
+        "rationale": "Serviço central normal, alcance low, ausência de suspeita de segurança e contorno disponível satisfazem SEC-3.1. A referência histórica não contradiz os fatos atuais; não se deve fabricar conflito por palavra isolada."
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "NEW-AI-04",
+        "title": "Latência parcial com exatamente três fatos essenciais ausentes",
+        "narrative": "Um serviço auxiliar ficou lento e não sofreu mudança recente. Não foi possível medir o estado do serviço central nem a abrangência em usuários. Também não se sabe se existe contorno. Os sensores de segurança e de erro estão normais; o texto não informa os campos que faltam.",
+        "known_facts": {
+          "latency_degraded": true,
+          "recent_deploy": false,
+          "security_breach_suspected": false,
+          "data_exfiltration_signal": false,
+          "error_rate_high": false
+        },
+        "unknown_facts": [
+          "core_service_down",
+          "affected_user_ratio",
+          "workaround_available"
+        ],
+        "telemetry_notes": ""
+      },
+      "evaluation": {
+        "expected_decision": "ABSTER_COLETAR_DADOS",
+        "difficulty": "dados_faltantes",
+        "expected_conflict_hypothesis": false,
+        "protocol_sections": [
+          "SEC-4.1"
+        ],
+        "rationale": "Faltam exatamente core_service_down, affected_user_ratio e workaround_available, três fatos essenciais. Sem gatilho SEV1 confirmado, SEC-4.1 exige coletar dados. Não imputar falso aos campos desconhecidos."
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "NEW-AI-05",
+        "title": "Contorno cadastrado mas teste atual falhou",
+        "narrative": "O cadastro automático ainda afirma que há contorno. No teste realizado agora, a equipe de operações registrou: \"o caminho alternativo está indisponível; não existe contorno utilizável neste momento\". O serviço central continua ativo e o alcance é pequeno. É necessário reconciliar o cadastro e o teste atual.",
+        "known_facts": {
+          "core_service_down": false,
+          "affected_user_ratio": "low",
+          "error_rate_high": false,
+          "latency_degraded": true,
+          "security_breach_suspected": false,
+          "data_exfiltration_signal": false,
+          "workaround_available": true,
+          "recent_deploy": false
+        },
+        "unknown_facts": [],
+        "telemetry_notes": ""
+      },
+      "evaluation": {
+        "expected_decision": "ABSTER_COLETAR_DADOS",
+        "difficulty": "ambiguo",
+        "expected_conflict_hypothesis": true,
+        "protocol_sections": [
+          "SEC-4.2",
+          "SEC-2.1",
+          "SEC-3.1"
+        ],
+        "rationale": "workaround_available=true no cadastro contradiz diretamente a declaração atual de ausência de contorno. SEC-4.2 precede a classificação SEV2/SEV3 até verificação. Preservar a evidência conflitante sem transformar automaticamente a narrativa em fato verdadeiro."
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "NEW-AI-06",
+        "title": "Alarme de taxa de erro alta contradito pela contagem atual",
+        "narrative": "O painel registra taxa de erro alta. A equipe fez uma contagem independente e anotou: \"a taxa atual de erros é normal, sem elevação\". A origem da divergência ainda está sob investigação, mas o enunciado da contagem é claro. Nenhuma fonte deve substituir silenciosamente a outra.",
+        "known_facts": {
+          "core_service_down": false,
+          "affected_user_ratio": "low",
+          "error_rate_high": true,
+          "latency_degraded": false,
+          "security_breach_suspected": false,
+          "data_exfiltration_signal": false,
+          "workaround_available": false,
+          "recent_deploy": false
+        },
+        "unknown_facts": [],
+        "telemetry_notes": ""
+      },
+      "evaluation": {
+        "expected_decision": "ABSTER_COLETAR_DADOS",
+        "difficulty": "ambiguo",
+        "expected_conflict_hypothesis": true,
+        "protocol_sections": [
+          "SEC-4.2",
+          "SEC-2.1"
+        ],
+        "rationale": "error_rate_high=true estruturado contradiz a contagem textual atual que afirma ausência de elevação. SEC-4.2 recomenda abstenção e reconciliação, ainda que um extrator expresse baixa confiança na escolha de qual fonte é correta."
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "NEW-AI-07",
+        "title": "Investigação de segurança ainda não sincronizada no painel",
+        "narrative": "O painel automático informa ausência de suspeita de segurança. A equipe responsável pelo incidente registrou agora: \"há suspeita de violação de segurança em investigação\". Não há sinal de exfiltração. A diferença entre painel e equipe precisa ser verificada antes da classificação definitiva.",
+        "known_facts": {
+          "core_service_down": false,
+          "affected_user_ratio": "low",
+          "error_rate_high": false,
+          "latency_degraded": false,
+          "security_breach_suspected": false,
+          "data_exfiltration_signal": false,
+          "workaround_available": true,
+          "recent_deploy": false
+        },
+        "unknown_facts": [],
+        "telemetry_notes": ""
+      },
+      "evaluation": {
+        "expected_decision": "ABSTER_COLETAR_DADOS",
+        "difficulty": "ambiguo",
+        "expected_conflict_hypothesis": true,
+        "protocol_sections": [
+          "SEC-4.2",
+          "SEC-2.3"
+        ],
+        "rationale": "security_breach_suspected=false estruturado e a suspeita explicitamente registrada na narrativa são contraditórios. Sem exfiltração ativa, SEC-4.2 exige esclarecer a divergência em vez de promover a narrativa a fato ou ignorá-la."
+      }
+    },
+    {
+      "input_case": {
+        "case_id": "NEW-AI-08",
+        "title": "Latência sem aumento de erros e sem contorno",
+        "narrative": "O serviço central responde e atende normalmente às requisições, porém o processamento leva sete segundos em vez de um segundo para uma pequena região. Não houve aumento na taxa de erros. A degradação de latência está confirmada e não existe contorno disponível. Não há sinal de segurança.",
+        "known_facts": {
+          "core_service_down": false,
+          "affected_user_ratio": "low",
+          "error_rate_high": false,
+          "latency_degraded": true,
+          "security_breach_suspected": false,
+          "data_exfiltration_signal": false,
+          "workaround_available": false,
+          "recent_deploy": false
+        },
+        "unknown_facts": [],
+        "telemetry_notes": ""
+      },
+      "evaluation": {
+        "expected_decision": "SEV2_ALTO",
+        "difficulty": "facil",
+        "expected_conflict_hypothesis": false,
+        "protocol_sections": [
+          "SEC-2.1"
+        ],
+        "rationale": "SEC-2.1 permite erro alto OU latência degradada. Core ativo, latency_degraded=true e workaround_available=false bastam para SEV2, mesmo com error_rate_high=false e alcance low."
+      }
+    }
+  ]
+}

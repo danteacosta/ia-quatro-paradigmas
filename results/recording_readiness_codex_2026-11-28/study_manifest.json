@@ -1,0 +1,49 @@
+{
+  "project": "ia-quatro-paradigmas",
+  "evaluation_version": "recording_readiness_codex_2026-11-28",
+  "transport": "codex_cli_chatgpt_subscription",
+  "runner_path": "/Users/dantecosta/Documents/GitHub/docs/verification/recording-readiness-2026-11-28/run_broad.py",
+  "runner_sha256": "08e69683719ceb2c5ea38014f68a0964c08a349951946e9d22cc38db3fa9f79d",
+  "freeze_file_path": "/Users/dantecosta/Documents/GitHub/docs/verification/recording-readiness-2026-11-28/runtime_freeze.json",
+  "freeze_file_sha256": "bb4e2b286319eb5f5903762213e99b577160d8d7d2863c2c88262f229ceda838",
+  "python": "/private/tmp/coursework-audit-2026-11-28-venv/bin/python",
+  "resolved_codex_executable": "/opt/homebrew/bin/codex",
+  "requested_model": "gpt-6-astra",
+  "batch_timeout_seconds": 2400,
+  "source_dataset_protocol_sha256_initial": "4f9413ea37abfec06b814280586a9d4460d5de2787fb03e3f8b980f3f57efdaa",
+  "started_at_utc": "2026-11-28T23:05:18.245988+00:00",
+  "status": "complete",
+  "batches": [
+    {
+      "split": "development",
+      "repetition": 1,
+      "status": "complete"
+    },
+    {
+      "split": "new_cases",
+      "repetition": 1,
+      "status": "complete"
+    },
+    {
+      "split": "development",
+      "repetition": 2,
+      "status": "complete"
+    },
+    {
+      "split": "new_cases",
+      "repetition": 2,
+      "status": "complete"
+    },
+    {
+      "split": "development",
+      "repetition": 3,
+      "status": "complete"
+    },
+    {
+      "split": "new_cases",
+      "repetition": 3,
+      "status": "complete"
+    }
+  ],
+  "finished_at_utc": "2026-11-28T23:25:38.748369+00:00"
+}

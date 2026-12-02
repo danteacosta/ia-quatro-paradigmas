@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
@@ -58,6 +59,7 @@ class ProtocolDocument:
     disclosure: str
     primary_sources: tuple[dict[str, str], ...]
     sections: tuple[ProtocolSection, ...]
+    precedence: tuple[str, ...] = ()
 
     def section_ids(self) -> set[str]:
         return {section.section_id for section in self.sections}
@@ -73,6 +75,9 @@ class ProtocolDocument:
             f"PROTOCOLO: {self.protocol_id} v{self.version} ({self.title})",
             f"AVISO: {self.disclosure}",
         ]
+        if self.precedence:
+            lines.append("PRECEDENCIA NORMATIVA:")
+            lines.extend(self.precedence)
         for section in self.sections:
             criteria_txt = "; ".join(section.criteria)
             lines.append(
@@ -136,8 +141,8 @@ class AgentRecommendation:
     execution_mode: str
 
     def __post_init__(self) -> None:
-        if not (0.0 <= self.confidence <= 1.0):
-            raise ValueError(f"confidence fora de [0, 1]: {self.confidence}")
+        if not math.isfinite(self.confidence) or not (0.0 <= self.confidence <= 1.0):
+            raise ValueError(f"confidence fora de [0, 1] ou nao finita: {self.confidence}")
 
     def to_dict(self) -> dict[str, Any]:
         return {
